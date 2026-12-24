@@ -5,7 +5,7 @@ type TooltipProps = {
   children: React.ReactElement
 }
 
-/** Tooltip sederhana: muncul saat hover atau saat elemennya mendapat fokus keyboard. */
+/** Simple tooltip: shown on hover or when the element receives keyboard focus. */
 export function Tooltip({ content, children }: TooltipProps) {
   const [open, setOpen] = React.useState(false)
   const id = React.useId()

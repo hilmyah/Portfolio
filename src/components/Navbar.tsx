@@ -22,14 +22,14 @@ const SECTIONS = [
   { id: "social", label: "Social" },
 ]
 
-// Stiker kecil di strip bawah navbar (desktop). Indeks ganjil bergoyang naik-turun, indeks genap
-// bergeser ke samping. Gambarnya kecil, jadi ikut masuk ke file JS saat build (data URI).
+// Small stickers in the strip below the navbar (desktop). Odd indexes bob up and down, even indexes
+// drift sideways. They are small enough to be inlined into the JS at build time (data URI).
 const STRIP = [washi, stickerStar, cassette, stickerHeart, cat, pick, ticket, washi2, tearPaper, starburst, bolt]
 
 const LINK_CLASS = "nav-link px-3 py-2 rounded-md hover:bg-accent/60"
 
-// Ganti tema dengan lima lembar kertas yang terbuka bergantian. Tema berganti saat lembar tengah
-// menutupi layar, lalu lapisannya dilepas setelah lembar terakhir selesai.
+// Theme switch with five sheets of paper that open one after another. The theme changes while the
+// middle sheet covers the screen, and the overlay is removed after the last sheet has finished.
 const FLIP_SHEETS = 5
 const FLIP_STAGGER_MS = 80
 const FLIP_SWAP_MS = FLIP_STAGGER_MS * Math.floor(FLIP_SHEETS / 2) + 220
@@ -76,7 +76,7 @@ function usePageFlipTheme() {
   return { flip, overlay }
 }
 
-/** Bagian yang sedang dibaca: yang terakhir melewati garis 35% dari atas layar, atau Social di dasar halaman. */
+/** The section being read: the last one past a line 35% from the top, or Social at the bottom of the page. */
 function useActiveSection() {
   const [active, setActive] = React.useState<string | null>(null)
 
@@ -112,7 +112,7 @@ function useActiveSection() {
   return active
 }
 
-/** Scroll halus ke sebuah bagian, berhenti tepat di bawah navbar yang menempel. */
+/** Scrolls smoothly to a section and stops just below the sticky navbar. */
 function scrollToSection(id: string) {
   const el = document.getElementById(id)
   if (!el) return
@@ -153,17 +153,17 @@ export function Navbar() {
             scrollToSection("hero")
           }}
         >
-          {/* Nama link untuk pembaca layar: "Hilmy. Back to top". Teks yang terlihat harus ikut di
-              dalam nama itu (WCAG 2.5.3), jadi tidak memakai aria-label. */}
+          {/* Link name for screen readers: "Hilmy. Back to top". The visible text has to be part
+              of that name (WCAG 2.5.3), so there is no aria-label. */}
           <img src="/icons/logo-temp.svg" width={28} height={28} alt="" className="h-7 w-7 rounded-sm border border-border bg-card" />
           Hilmy.<span className="sr-only"> Back to top</span>
         </a>
         <div className="hidden md:flex items-center gap-1">
           {SECTIONS.map(({ id, label }) => sectionLink(id, label))}
           <Button variant="ghost" size="icon" aria-label="Toggle theme" onClick={flip}>
-            {/* Ikon dan teks tema dipilih lewat CSS (kelas .dark dari theme-init.js), bukan state:
-                HTML hasil prerender belum tahu tema pengunjung, dan isinya harus sama dengan render
-                pertama di browser. */}
+            {/* The theme icon and label are chosen by CSS (the .dark class from theme-init.js),
+                not by state: the prerendered HTML does not know the visitor's theme yet, and it
+                has to match the first render in the browser. */}
             <Sun className="hidden h-5 w-5 dark:block" />
             <Moon className="h-5 w-5 dark:hidden" />
           </Button>
@@ -195,7 +195,7 @@ export function Navbar() {
           <div className="mx-auto max-w-6xl px-4 py-3 flex flex-col gap-2">
             {SECTIONS.map(({ id, label }) => sectionLink(id, label, true))}
             <Button variant="outline" onClick={flip} className="mt-2">
-              {/* satu span pembungkus: Button adalah flex dengan gap, jadi tiap anak langsung diberi jarak */}
+              {/* one wrapping span: Button is a flex box with a gap, which would space every direct child */}
               <span>
                 <span className="dark:hidden">Dark</span>
                 <span className="hidden dark:inline">Light</span> Mode

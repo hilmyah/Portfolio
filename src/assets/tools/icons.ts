@@ -1,12 +1,12 @@
-// Semua ikon tools dalam satu file JS: satu request, bernama hash, disimpan browser setahun.
-// Diunduh About.tsx setelah foto profil tampil, dan diperiksa saat build oleh src/prerender.tsx.
+// All tool icons in one JS file: one request, a hashed name, cached by browsers for a year.
+// Loaded by About.tsx once the profile photo is shown; src/prerender.tsx checks it at build time.
 //
-// Menambah ikon: taruh <nama>.svg di folder ini, lalu tulis nama itu di TOOLS (src/data.ts).
-// Isi SVG dibawa apa adanya (?raw) lalu dijadikan data URI, jadi filenya tidak diubah sedikit pun.
+// To add an icon, put <name>.svg in this folder and use that name in TOOLS (src/data.ts).
+// The SVG is read as is (?raw) and turned into a data URI, so the file itself is never modified.
 
 const files = import.meta.glob<string>("./*.svg", { query: "?raw", import: "default", eager: true })
 
-/** Nama file tanpa .svg -> data URI siap dipakai sebagai src <img>. */
+/** File name without .svg -> data URI, ready to use as the src of an <img>. */
 export const TOOL_ICONS: Record<string, string> = Object.fromEntries(
   Object.entries(files).map(([path, svg]) => [path.slice(2, -4), `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`])
 )

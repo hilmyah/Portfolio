@@ -1,11 +1,11 @@
-// Parsing ala shell untuk terminal: tanda kutip, pipe, dan filter teks yang boleh dipakai setelah
-// pipe. Filter berjalan di browser atas baris output sebuah perintah; tidak ada yang dieksekusi.
+// Shell-like parsing for the terminal: quotes, pipes, and the text filters allowed after a pipe.
+// The filters run in the browser on the output lines of a command; nothing is executed.
 import type { TerminalLine } from "@/lib/terminal"
 
-/** operator terisi kalau input memakai sintaks shell yang tidak ada di sini (; && || $( ` > <). */
+/** operator is set when the input uses shell syntax that does not exist here (; && || $( ` > <). */
 export type Pipeline = { stages: string[][] } | { error: string; operator?: string }
 
-/** Memecah satu baris perintah menjadi tahap-tahap pipe, masing-masing berisi argumen. */
+/** Splits a command line into pipe stages, each with its own arguments. */
 export function parsePipeline(input: string): Pipeline {
   const stages: string[][] = [[]]
   let current = ""
@@ -64,7 +64,7 @@ type FilterResult = { lines: TerminalLine[] } | { error: string }
 
 const plain = (text: string): TerminalLine => ({ text })
 
-/** Memecah gabungan flag seperti "-iv"; mengembalikan flag, nilai flag, dan operand sisanya. */
+/** Splits combined flags such as "-iv"; returns the flags, the flag values and the remaining operands. */
 function splitFlags(args: string[], allowed: string, takesValue = ""): { flags: Set<string>; values: Map<string, string>; rest: string[] } | { error: string } {
   const flags = new Set<string>()
   const values = new Map<string, string>()
@@ -94,7 +94,7 @@ function splitFlags(args: string[], allowed: string, takesValue = ""): { flags: 
   return { flags, values, rest }
 }
 
-/** Jumlah baris untuk head/tail: -n 5, -n5 atau -5 (bawaan 10). */
+/** Number of lines for head/tail: -n 5, -n5 or -5 (default 10). */
 function lineCount(args: string[], name: string): { count: number } | { error: string } {
   let count = 10
   for (let i = 0; i < args.length; i++) {
@@ -117,7 +117,7 @@ export function applyFilter(name: string, args: string[], input: TerminalLine[])
       if ("error" in parsed) return { error: `grep: ${parsed.error}` }
       const { flags, rest } = parsed
       if (rest.length !== 1) return { error: "usage: grep [-i] [-v] [-c] [-n] [-F] <pattern>" }
-      // Pola yang bukan regex valid dicari sebagai teks biasa.
+      // A pattern that is not a valid regex is searched for as plain text.
       const escaped = rest[0].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
       let regex: RegExp
       try {

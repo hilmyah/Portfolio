@@ -6,10 +6,10 @@ import { usePauseOffscreen } from "@/lib/usePauseOffscreen"
 type LoadState = { Window: ComponentType } | "waiting" | "failed"
 
 /**
- * Kode terminal (sekitar 11 KB gzip, ditambah font JetBrains Mono) baru diunduh saat bagian ini
- * hampir terlihat. Saat halaman pertama dibuka, bandwidth dipakai dulu untuk foto profil.
- * Selama menunggu, jendela terminal memang belum terlihat (lihat .terminal-window di index.css),
- * jadi tempatnya cukup diisi kotak kosong setinggi jendela supaya layout tidak bergeser.
+ * The terminal code (about 11 KB gzip, plus the JetBrains Mono font) loads only when this section
+ * is about to become visible. When the page opens, the bandwidth goes to the profile photo first.
+ * The terminal window is not visible while waiting anyway (see .terminal-window in index.css), so
+ * an empty box as tall as the window is enough to keep the layout from shifting.
  */
 function useTerminalWindow(section: React.RefObject<HTMLElement | null>): LoadState {
   const [state, setState] = React.useState<LoadState>("waiting")

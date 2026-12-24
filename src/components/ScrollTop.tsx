@@ -1,6 +1,6 @@
 import * as React from "react"
 
-/** Persentase scroll halaman (bulat 0 sampai 100) dan apakah tombol perlu tampil. */
+/** Scroll percentage of the page (whole number from 0 to 100) and whether the button should show. */
 function useScrollProgress() {
   const [state, setState] = React.useState({ progress: 0, visible: false })
 
@@ -13,7 +13,7 @@ function useScrollProgress() {
       const max = root.scrollHeight - root.clientHeight
       const progress = max > 0 ? Math.round(Math.min(100, Math.max(0, (top / max) * 100))) : 0
       const visible = top > 200
-      // Render ulang hanya kalau angkanya berubah, bukan di setiap event scroll.
+      // Re-render only when the number changes, not on every scroll event.
       setState((s) => (s.progress === progress && s.visible === visible ? s : { progress, visible }))
     }
     const onScroll = () => {

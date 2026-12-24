@@ -6,18 +6,18 @@ import { Tooltip } from "@/components/ui/tooltip"
 import { useHeroPhotoLoaded } from "@/lib/heroPhoto"
 import { usePauseOffscreen } from "@/lib/usePauseOffscreen"
 
-// GIF transparan 1x1. Dipakai sebagai src ikon selama ikonnya belum diunduh: kotak ikon sudah tampil
-// dengan ukuran aslinya, tapi belum ada request.
+// Transparent 1x1 GIF, used as the icon src until the icons have loaded: the icon boxes already
+// show at their real size, but no request is made.
 const BLANK_IMAGE = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
 
 /**
- * Ikon tools (satu file, src/assets/tools/icons.ts) baru diunduh setelah foto profil tampil (lihat
- * src/lib/heroPhoto.ts), supaya bandwidth awal dipakai untuk foto. Sampai saat itu semua kotak memakai
- * BLANK_IMAGE, sama seperti HTML hasil prerender, jadi halaman bisa disambungkan tanpa selisih.
+ * The tool icons (one file, src/assets/tools/icons.ts) load only after the profile photo is shown
+ * (see src/lib/heroPhoto.ts), so the first bandwidth goes to the photo. Until then every box uses
+ * BLANK_IMAGE, the same as in the prerendered HTML, so the page hydrates without a mismatch.
  *
- * Setelah filenya tiba, ikon dipasang satu per satu di task terpisah (efek berjalan setelah frame
- * digambar). Browser mengurai setiap SVG saat src-nya dipasang; 21 ikon sekaligus menahan main thread
- * kira-kira 90 ms, di HP bisa beberapa kali lipat.
+ * Once the file arrives, the icons are set one by one in separate tasks (effects run after the
+ * frame is painted). Browsers parse each SVG when its src is set; 21 icons at once block the main
+ * thread for about 90 ms, several times that on phones.
  */
 function useToolIcons(): (tool: Tool, index: number) => string {
   const photoLoaded = useHeroPhotoLoaded()
@@ -30,7 +30,7 @@ function useToolIcons(): (tool: Tool, index: number) => string {
     import("@/assets/tools/icons")
       .then((m) => active && setIcons(m.TOOL_ICONS))
       .catch(() => {
-        // gagal diunduh: kotak ikon tetap kosong, sisa halaman tidak terpengaruh
+        // loading failed: the icon boxes stay empty, the rest of the page is not affected
       })
     return () => {
       active = false
@@ -46,13 +46,13 @@ function useToolIcons(): (tool: Tool, index: number) => string {
   return (tool, index) => (icons && index < shown ? (icons[tool.icon] ?? BLANK_IMAGE) : BLANK_IMAGE)
 }
 
-/** Posisi miring "tempelan" tiap ikon. Dihitung dari urutannya, jadi selalu sama di setiap kunjungan. */
+/** The tilted "sticker" position of each icon. Derived from its index, so it is the same on every visit. */
 function toolStyle(i: number): CSSProperties {
   const rot = ((i * 17) % 7) - 3
   const y = ((i * 23) % 6) - 3
   const x = ((i * 31) % 6) - 3
-  const cycle = 6 + ((i * 7) % 5) // detik per putaran; keyframes berisi 10 putaran (index.css)
-  // --tilt diisi saat hover; ditaruh di transform karena properti rotate dipakai animasi idle.
+  const cycle = 6 + ((i * 7) % 5) // seconds per cycle; the keyframes hold 10 cycles (index.css)
+  // --tilt is set on hover; it goes into transform because the idle animation uses the rotate property.
   return { transform: `translate(${x}px, ${y}px) rotate(calc(${rot}deg + var(--tilt, 0deg)))`, "--idle-dur": `${cycle * 10}s` } as CSSProperties
 }
 
@@ -83,9 +83,9 @@ export function About() {
           <div className="flex flex-wrap gap-3">
             {TOOLS.map((tool, i) => (
               <Tooltip key={tool.name} content={<div><span className="font-semibold">{tool.name}</span></div>}>
-                {/* .tool-pop: ikon muncul bergantian setelah bagian ini terlihat */}
+                {/* .tool-pop: the icons appear one after another once this section is visible */}
                 <span className="tool-pop inline-block" style={{ "--i": i } as CSSProperties}>
-                  {/* .tool-icon: ikon bergerak pelan dengan bayangan yang "bernapas" (index.css) */}
+                  {/* .tool-icon: the icon moves slowly with a "breathing" shadow (index.css) */}
                   <span className="tool-icon rounded-md transition-transform hover:scale-110 hover:[--tilt:-2deg]" style={toolStyle(i)}>
                     <span aria-hidden className="tool-shadow tool-shadow-rest" />
                     <span aria-hidden className="tool-shadow tool-shadow-lift" />

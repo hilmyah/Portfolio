@@ -4,11 +4,11 @@ import { cn } from "@/lib/utils"
 type RevealProps = {
   children: React.ReactNode
   className?: string
-  /** Jeda dalam milidetik, untuk membuat elemen bersebelahan muncul bergantian. */
+  /** Delay in milliseconds, so elements next to each other appear one after another. */
   delay?: number
 }
 
-/** Isi muncul pelan (lihat .reveal di index.css) saat pertama kali masuk layar. */
+/** The content fades in (see .reveal in index.css) the first time it enters the screen. */
 export function Reveal({ children, className, delay = 0 }: RevealProps) {
   const ref = React.useRef<HTMLDivElement | null>(null)
   const [shown, setShown] = React.useState(false)

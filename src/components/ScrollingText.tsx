@@ -1,19 +1,19 @@
 import * as React from "react"
 import { prefersReducedMotion } from "@/lib/theme"
 
-const SPEED = 28 // px per detik
-const REST_MS = 1600 // berhenti sebentar di setiap ujung
-const PAUSE_MS = 2500 // jeda setelah pengunjung menggeser teksnya sendiri
+const SPEED = 28 // px per second
+const REST_MS = 1600 // short stop at each end
+const PAUSE_MS = 2500 // pause after the visitor has moved the text
 
 type Props = { text: string; className?: string }
 
-// Satu putaran: diam di kiri, jalan ke kanan, diam di kanan, jalan kembali ke kiri.
+// One cycle: rest on the left, move right, rest on the right, move back to the left.
 function cycle(max: number) {
   const travel = (max / SPEED) * 1000
   return { travel, total: 2 * (REST_MS + travel) }
 }
 
-/** Posisi (px dari kiri) dan arah gerak pada waktu t (ms) di dalam putaran. */
+/** Position (px from the left) and direction at time t (ms) within the cycle. */
 function positionAt(t: number, max: number): { pos: number; dir: 1 | -1 } {
   const { travel, total } = cycle(max)
   const time = ((t % total) + total) % total
@@ -23,47 +23,47 @@ function positionAt(t: number, max: number): { pos: number; dir: 1 | -1 } {
   return { pos: max - ((time - 2 * REST_MS - travel) / travel) * max, dir: -1 }
 }
 
-/** Kebalikan positionAt: waktu di dalam putaran untuk posisi dan arah tertentu. */
+/** The inverse of positionAt: the time within the cycle for a given position and direction. */
 function timeAt(pos: number, dir: 1 | -1, max: number) {
   const { travel } = cycle(max)
   const progress = Math.min(1, Math.max(0, pos / max))
   return dir > 0 ? REST_MS + progress * travel : 2 * REST_MS + travel + (1 - progress) * travel
 }
 
-/** Fase pada waktu t: tepi mana yang perlu pudar, dan berapa ms sampai fase berikutnya. */
+/** The phase at time t: which edges have to fade, and how many ms until the next phase. */
 function phaseAt(t: number, max: number) {
   const { travel, total } = cycle(max)
   const time = ((t % total) + total) % total
   const ends = [REST_MS, REST_MS + travel, 2 * REST_MS + travel, total]
   const index = ends.findIndex((end) => time < end)
-  // diam di kiri | jalan ke kanan | diam di kanan | jalan ke kiri
+  // rest on the left | move right | rest on the right | move left
   const fades = ([[false, true], [true, true], [true, false], [true, true]] as const)[index]
   return { left: fades[0], right: fades[1], remaining: ends[index] - time }
 }
 
 /**
- * Satu baris teks yang tidak pernah terpotong. Kalau lebih lebar dari kotaknya, teks berjalan pelan
- * ke ujung, berhenti, lalu kembali (seperti judul lagu di music player). Pengunjung juga bisa
- * menggesernya langsung: drag dengan mouse, swipe di layar sentuh, atau scroll trackpad.
- * Dengan pengaturan "kurangi animasi" di OS teks diam, tapi tetap bisa digeser.
+ * One line of text that is never cut off. When it is wider than its box, the text slowly moves to
+ * the end, stops, and comes back (like the song title in a music player). Visitors can also move it
+ * themselves: drag with the mouse, swipe on a touch screen, or scroll on a trackpad.
+ * With "reduce motion" turned on in the OS the text stays still, but it can still be moved.
  *
- * Gerakan otomatisnya animasi translate (Web Animations API), jadi dijalankan compositor tanpa kerja
- * per frame di main thread. Begitu pengunjung menggeser sendiri, animasinya dihentikan dan posisinya
- * dipindah ke scroll biasa; setelah jeda, animasi dilanjutkan dari posisi itu.
+ * The automatic movement is a translate animation (Web Animations API), so the compositor runs it
+ * without work per frame on the main thread. As soon as a visitor moves the text, the animation
+ * stops and its position is handed over to normal scrolling; after a pause it continues from there.
  */
 export function ScrollingText({ text, className = "" }: Props) {
   const boxRef = React.useRef<HTMLDivElement | null>(null)
   const textRef = React.useRef<HTMLSpanElement | null>(null)
   const drag = React.useRef<{ x: number; left: number } | null>(null)
-  // Diisi efek auto-scroll: dipanggil handler drag untuk menghentikan dan melanjutkan gerakan.
+  // Filled in by the auto-scroll effect: the drag handlers call it to stop and resume the movement.
   const control = React.useRef({ hold: () => {}, release: () => {} })
-  // true selama gerakan otomatis berjalan; saat itu scrollLeft selalu 0 dan bukan posisi teks.
+  // true while the automatic movement is running; scrollLeft is then always 0 and not the text position.
   const animating = React.useRef(false)
   const [max, setMax] = React.useState(0)
   const [reduceMotion] = React.useState(prefersReducedMotion)
   const overflowing = max > 2
 
-  // Tepi kiri/kanan memudar hanya kalau masih ada teks tersembunyi di sisi itu.
+  // The left/right edge fades only while there is hidden text on that side.
   const setFades = React.useCallback((left: boolean, right: boolean) => {
     const box = boxRef.current
     if (!box) return
@@ -72,7 +72,7 @@ export function ScrollingText({ text, className = "" }: Props) {
   }, [])
   const fadesForScroll = React.useCallback((scrollLeft: number, limit: number) => setFades(scrollLeft > 1, scrollLeft < limit - 1), [setFades])
 
-  // Lebar teks dibanding kotaknya. Teks juga dipantau karena lebarnya berubah saat font selesai dimuat.
+  // Text width compared with its box. The text is observed too, because its width changes once the font loads.
   React.useEffect(() => {
     const box = boxRef.current
     const span = textRef.current
@@ -97,10 +97,10 @@ export function ScrollingText({ text, className = "" }: Props) {
     let fadeTimer = 0
     let resumeTimer = 0
     let hovered = false
-    let held = false // sedang di-drag
+    let held = false // being dragged
     let dir: 1 | -1 = 1
 
-    // Tepi pudar hanya berubah di batas fase, jadi cukup diperbarui empat kali per putaran.
+    // The fading edges change only at phase boundaries, so four updates per cycle are enough.
     const scheduleFades = () => {
       window.clearTimeout(fadeTimer)
       if (!animation || animation.playState !== "running") return
@@ -126,7 +126,7 @@ export function ScrollingText({ text, className = "" }: Props) {
       scheduleFades()
     }
 
-    // Pindah ke mode scroll biasa: animasi dihentikan dan posisinya diteruskan ke scrollLeft.
+    // Switch to normal scrolling: stop the animation and hand its position over to scrollLeft.
     const toScroll = () => {
       window.clearTimeout(resumeTimer)
       window.clearTimeout(fadeTimer)
@@ -140,7 +140,7 @@ export function ScrollingText({ text, className = "" }: Props) {
       fadesForScroll(at.pos, max)
     }
 
-    // Kembali ke animasi dari posisi scroll sekarang, ke arah yang sama seperti sebelumnya.
+    // Go back to the animation from the current scroll position, in the same direction as before.
     const resumeLater = () => {
       window.clearTimeout(resumeTimer)
       resumeTimer = window.setTimeout(() => {
@@ -207,7 +207,7 @@ export function ScrollingText({ text, className = "" }: Props) {
     }
   }, [max, overflowing, reduceMotion, setFades, fadesForScroll])
 
-  // Drag dengan mouse. Di layar sentuh kotaknya cukup di-swipe karena memang bisa di-scroll.
+  // Dragging with the mouse. On touch screens a swipe is enough, because the box really scrolls.
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!overflowing || e.pointerType !== "mouse" || e.button !== 0) return
     control.current.hold()

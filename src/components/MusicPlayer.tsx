@@ -9,16 +9,16 @@ import { Slider } from "@/components/ui/slider"
 type PlayerState = {
   index: number
   playing: boolean
-  progress: number // detik
-  duration: number // detik
-  volume: number // 0 sampai 1
+  progress: number // seconds
+  duration: number // seconds
+  volume: number // 0 to 1
   shuffle: boolean
   repeat: boolean
 }
 
 type PlayerProps = { minimal?: boolean }
 
-// Dengan satu lagu, shuffle tidak punya apa-apa untuk diacak: tombolnya tetap off dan menjelaskan alasannya.
+// With a single song there is nothing to shuffle: the button stays off and explains why.
 const SINGLE_TRACK = SONGS.length < 2
 const SHUFFLE_HINT = "There's only 1 song, so shuffle isn't needed."
 
@@ -29,7 +29,7 @@ function formatTime(sec: number) {
   return `${m}:${s.toString().padStart(2, "0")}`
 }
 
-/** Lagu berikutnya. Shuffle tidak pernah memilih lagu yang sedang diputar (kalau ada pilihan lain). */
+/** The next song. Shuffle never picks the song that is playing (unless there is no other). */
 function nextIndex(s: PlayerState) {
   if (!s.shuffle || SONGS.length < 2) return (s.index + 1) % SONGS.length
   const others = SONGS.map((_, i) => i).filter((i) => i !== s.index)
@@ -42,7 +42,7 @@ const toggleClass = (active: boolean) =>
     ? "bg-accent text-foreground after:absolute after:bottom-1 after:left-1/2 after:h-1 after:w-1 after:-translate-x-1/2 after:rounded-full after:bg-current"
     : "text-muted-foreground")
 
-/** Petunjuk shuffle: muncul saat hover (mouse) atau sebentar setelah diklik/diketuk (layar sentuh tidak punya hover). */
+/** Shuffle hint: shown on hover (mouse) or briefly after a click or tap (touch screens have no hover). */
 function ShuffleHint() {
   const [show, setShow] = React.useState(false)
   const timer = React.useRef<number | undefined>(undefined)
@@ -89,12 +89,12 @@ function Player({ minimal = false }: PlayerProps) {
     repeat: false,
   })
   const audioRef = React.useRef<HTMLAudioElement | null>(null)
-  // Urutan lagu yang sudah diputar, supaya "previous" juga bisa mundur di urutan acak.
+  // Songs that have been played, so "previous" can also go back through a shuffled order.
   const history = React.useRef<number[]>([])
-  // Salinan state terbaru untuk handler keyboard, supaya listener-nya cukup dipasang sekali.
-  // useLayoutEffect: diperbarui tepat setelah render, sebelum tombol berikutnya ditekan. Dengan
-  // useEffect (yang di Preact baru jalan setelah frame berikutnya), panah kanan yang ditekan dua
-  // kali dengan cepat hanya maju 5 detik.
+  // Copy of the latest state for the keyboard handler, so its listener is attached only once.
+  // useLayoutEffect: updated right after render, before the next key press. With useEffect (in
+  // Preact only after the next frame), pressing the right arrow twice quickly would skip 5 seconds,
+  // not 10.
   const latest = React.useRef(state)
   React.useLayoutEffect(() => {
     latest.current = state
@@ -140,15 +140,15 @@ function Player({ minimal = false }: PlayerProps) {
   }
 
   const prev = () => {
-    // Seperti player pada umumnya: lewat dari 3 detik, "previous" mengulang lagu yang sedang diputar.
+    // Like most players: past 3 seconds, "previous" restarts the song that is playing.
     if (state.progress > 3) return restart()
     const index = history.current.pop() ?? (state.index - 1 + SONGS.length) % SONGS.length
     if (index === state.index) return restart()
     setState((s) => ({ ...s, index, progress: 0 }))
   }
 
-  // Repeat on: atribut loop di <audio> mengulang lagu dan "ended" tidak pernah terjadi.
-  // Repeat off tanpa lagu lain (satu lagu): diputar sekali, lalu berhenti dan kembali ke awal.
+  // Repeat on: the loop attribute on <audio> repeats the song and "ended" never fires.
+  // Repeat off with a single song: it plays once, then stops and goes back to the start.
   const onEnded = () => {
     const index = nextIndex(state)
     if (index === state.index) {
@@ -159,7 +159,7 @@ function Player({ minimal = false }: PlayerProps) {
     }
   }
 
-  // Spasi: play/pause. Panah kiri/kanan: mundur/maju 5 detik. Diabaikan saat mengetik atau di tombol.
+  // Space: play/pause. Left/right arrow: back/forward 5 seconds. Ignored while typing or on a button.
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null
@@ -185,7 +185,7 @@ function Player({ minimal = false }: PlayerProps) {
       <CardHeader className="flex flex-col gap-4">
         <div className="grid gap-6 md:grid-cols-[220px_1fr]">
           <div className="space-y-4">
-            {/* Piringan hitam (.vinyl) keluar dari balik sampul dan berputar saat lagu diputar. */}
+            {/* The record (.vinyl) slides out from behind the cover and spins while a song is playing. */}
             <div className="relative">
               <span aria-hidden className="vinyl" data-playing={state.playing} />
               <div className={`relative z-10 aspect-square overflow-hidden rounded-md border border-border bg-muted ${state.playing ? "animate-wobble-soft shadow-lg" : ""}`}>
@@ -225,7 +225,7 @@ function Player({ minimal = false }: PlayerProps) {
       <CardContent className="space-y-3">
         <div className="flex items-center gap-2">
           {!minimal && <span className="w-10 text-xs tabular-nums">{formatTime(state.progress)}</span>}
-          {/* Bagian yang sudah diputar memakai gradasi sampul album (.seek-fill di index.css). */}
+          {/* The played part uses the album cover gradient (.seek-fill in index.css). */}
           <Slider
             min={0}
             max={Math.max(state.duration, 0.00001)}

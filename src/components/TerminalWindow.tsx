@@ -19,11 +19,11 @@ const TONE_CLASS: Record<Tone, string> = {
   error: "text-rose-300",
 }
 
-// Beberapa titik awal saja. Sisanya bisa ditemukan lewat `help`, jadi menambah perintah tidak
-// membuat baris ini makin panjang.
+// Only a few starting points. The rest can be found through `help`, so adding commands does not
+// make this row longer.
 const SUGGESTIONS = ["help", "clear", `whois ${SITE_DOMAIN}`]
 
-// closed: belum terlihat di layar. opening: jendela terbuka. typing: perintah pembuka mengetik sendiri.
+// closed: not visible yet. opening: the window opens. typing: the intro command types itself.
 type Phase = "closed" | "opening" | "typing" | "ready"
 
 const INTRO_COMMAND = "help"
@@ -67,7 +67,7 @@ export function TerminalWindow() {
   const [historyIndex, setHistoryIndex] = React.useState<number | null>(null)
   const [phase, setPhase] = React.useState<Phase>("closed")
   const [typed, setTyped] = React.useState("")
-  // busy: perintah async (dig, whois, ping) sedang berjalan; running menyimpan pembatalnya.
+  // busy: an async command (dig, whois, ping) is running; running holds its AbortController.
   const [busy, setBusy] = React.useState(false)
   const running = React.useRef<AbortController | null>(null)
   const nextId = React.useRef(1)
@@ -100,7 +100,7 @@ export function TerminalWindow() {
       setEntries((prev) => prev.map((entry) => (entry.id === id ? { ...entry, lines: [...entry.lines, ...lines] } : entry)))
     }
 
-    // Entri ditambahkan lebih dulu, supaya perintah bisa mencetak progres sebelum selesai.
+    // The entry is added first, so a command can print progress before it finishes.
     setEntries((prev) => [...prev, { id, input: raw, lines: [] }])
     if (input && record) setHistory((prev) => (prev[prev.length - 1] === input ? prev : [...prev, input]))
     setHistoryIndex(null)
@@ -125,7 +125,7 @@ export function TerminalWindow() {
       })
   }, [])
 
-  // Jendela terbuka saat pertama kali terlihat di layar.
+  // The window opens the first time it becomes visible.
   React.useEffect(() => {
     const el = windowRef.current
     if (!el) return
@@ -156,7 +156,7 @@ export function TerminalWindow() {
     return () => observer.disconnect()
   }, [execute])
 
-  // Setelah jendela terbuka, perintah pembuka diketik huruf demi huruf lalu dijalankan.
+  // Once the window is open, the intro command is typed letter by letter and then run.
   React.useEffect(() => {
     if (phase === "opening") {
       const timer = window.setTimeout(() => setPhase("typing"), OPEN_DURATION_MS)
@@ -189,7 +189,7 @@ export function TerminalWindow() {
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     const key = e.key.toLowerCase()
     if (e.ctrlKey && key === "c") {
-      // Ada teks yang diseleksi: biarkan browser menyalinnya.
+      // Some text is selected: let the browser copy it.
       if (window.getSelection()?.toString()) return
       e.preventDefault()
       if (running.current) {
@@ -241,7 +241,7 @@ export function TerminalWindow() {
   }
 
   return (
-    // min-height menyediakan ukuran saat terbuka (body 26rem + dua bar 40px + border 2px), jadi isi di bawahnya tidak bergeser
+    // min-height reserves the opened size (26rem body + two 40px bars + 2px border), so nothing below shifts
     <div ref={windowRef} className="terminal-window relative min-h-[calc(26rem+82px)]" data-open={phase !== "closed"}>
       <span aria-hidden className="pointer-events-none absolute -left-2 -top-2 z-10 h-5 w-14 -rotate-6 bg-[url('@/assets/img/tape.svg')] bg-contain bg-no-repeat" />
       <span aria-hidden className="pointer-events-none absolute -right-2 -top-2 z-10 h-5 w-14 rotate-6 bg-[url('@/assets/img/tape.svg')] bg-contain bg-no-repeat" />

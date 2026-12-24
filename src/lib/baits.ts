@@ -1,8 +1,8 @@
-// bait: jawaban "nice try" untuk cara-cara umum orang mengutak-atik terminal sebuah website:
-// sudo, rm -rf, reverse shell, scanner, karakter injeksi, payload XSS/SQL dan IP privat. Perintah
-// file (ls, cd, cat, pwd, tree) dijawab sama, karena terminal ini tidak punya filesystem.
-// Tidak ada yang dideteksi, dicatat atau dikirim ke mana pun; hanya teks output yang berubah.
-// Untuk mematikannya, hapus file ini dan baris bertanda "bait:" di terminal.ts.
+// bait: "nice try" answers to the usual ways people poke at a website terminal: sudo, rm -rf,
+// reverse shells, scanners, injection characters, XSS/SQL payloads and private IPs. File commands
+// (ls, cd, cat, pwd, tree) get the same answer, because this terminal has no filesystem.
+// Nothing is detected, logged or sent anywhere; only the output text changes.
+// To turn it off, delete this file and the lines marked "bait:" in terminal.ts.
 import type { TerminalLine, Tone } from "@/lib/terminal"
 
 const line = (text: string, tone?: Tone): TerminalLine => ({ text, tone })
@@ -18,7 +18,7 @@ const OFFENSIVE = new Set([
 ])
 const FILES = new Set(["ls", "cd", "cat", "pwd", "tree"])
 
-/** Perintah yang tidak ada di terminal ini tapi biasanya dicoba pertama kali. */
+/** Commands that do not exist in this terminal but are usually tried first. */
 export function baitForCommand(name: string, args: string[]): TerminalLine[] | null {
   const cmd = name.toLowerCase()
   if (PRIVILEGE.has(cmd)) {
@@ -40,14 +40,14 @@ const PAYLOADS: RegExp[] = [
   /\$\{jndi:|\{\{\s*\d+\s*\*\s*\d+\s*\}\}|\$\{\s*\d+\s*\*\s*\d+\s*\}/i,
 ]
 
-/** Payload satu baris penuh: XSS, SQL injection, template injection, fork bomb. */
+/** Payloads that take up the whole line: XSS, SQL injection, template injection, fork bomb. */
 export function baitForPayload(input: string): TerminalLine[] | null {
   return PAYLOADS.some((pattern) => pattern.test(input)) ? niceTry() : null
 }
 
 const PRIVATE_V4 = /^(127\.|10\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/
 
-/** Perintah jaringan yang diarahkan ke jaringan server sendiri (gaya SSRF). Server juga menolaknya. */
+/** Network commands aimed at the server's own network (SSRF style). The server refuses them too. */
 export function baitForNetworkTarget(args: string[]): TerminalLine[] | null {
   const hit = args.some((a) => {
     const host = a.replace(/^@/, "").replace(/^\[|\]$/g, "").toLowerCase()

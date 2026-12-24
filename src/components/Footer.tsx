@@ -12,8 +12,8 @@ import tree from "@/assets/img/tree.svg"
 import { PROFILE, SOCIALS } from "@/data"
 import { cn } from "@/lib/utils"
 
-// Gambar dekorasi di latar footer. Gambar kecil seperti ini ikut masuk ke file JS saat build
-// (data URI), jadi tidak butuh request sendiri.
+// Decorative images behind the footer. Images this small are inlined into the JS file at build time
+// (data URI), so they need no request of their own.
 const DECORATIONS = [
   [clouds, "left-6 top-4 h-16 opacity-60"],
   [mountain, "right-6 bottom-6 h-20 opacity-60"],
@@ -28,7 +28,7 @@ const DECORATIONS = [
   [tapeImage, "left-1/2 top-0 -translate-x-1/2 h-8 opacity-70"],
 ] as const
 
-// Tiap link sosial media ditempel miring dengan selotip di sudut yang berbeda.
+// Each social link is taped on at a slight angle, with the tape on a different corner.
 const LINKS = [
   { label: "GitHub", href: SOCIALS.github, tilt: "-rotate-1", tape: "-right-2 -top-2" },
   { label: "LinkedIn", href: SOCIALS.linkedin, tilt: "rotate-1", tape: "-left-2 -bottom-2" },
@@ -62,7 +62,7 @@ export function Footer() {
                     tilt
                   )}
                 >
-                  {/* garis bawah yang memanjang saat hover (.link-grow di index.css) */}
+                  {/* underline that grows on hover (.link-grow in index.css) */}
                   <span className="link-grow">{label}</span>
                   <span className={cn("pointer-events-none absolute h-3 w-8 bg-[url('@/assets/img/tape.svg')] bg-contain bg-no-repeat", tape)} />
                 </a>

@@ -1,23 +1,25 @@
-// Backend terminal portfolio: menjalankan sekumpulan tool jaringan sungguhan di mesin yang
-// meng-hosting situs ini, lalu mengalirkan output-nya kembali ke browser.
+// Backend of the portfolio terminal: runs a set of real network tools on the machine that hosts
+// this site and streams their output back to the browser.
 //
 //   POST /api/run   {"cmd": "dig", "args": ["-x", "1.1.1.1", "+short"]}
 //   GET  /api/health
 //
-// Perintah: ping, dig, nslookup, host, traceroute (binary sistem) dan whois (bawaan, TCP 43).
-// Tanpa dependency; butuh Node 18+. Hanya listen di localhost; nginx meneruskan /api/ ke sini.
+// Commands: ping, dig, nslookup, host, traceroute, rdap (system binaries) and whois (built in).
+// No dependencies; needs Node 18+. Listens on localhost only; nginx forwards /api/ here.
 //
-// Ini bukan shell. Pemanggilnya pengunjung anonim, jadi:
-//   - hanya perintah dan flag di bawah yang diterima; tidak ada yang lewat shell
-//   - setiap host yang akan dihubungi tool di-resolve di sini dulu (lewat resolver publik, bukan
-//     resolver LAN), dan alamat privat, loopback, link-local, CGNAT dan multicast ditolak, supaya
-//     LAN tidak bisa diintip; tool tidak pernah diberi opsi yang membuatnya memilih host lain
-//     sendiri (tidak ada dig +trace)
-//   - hanya request JSON dari situs sendiri yang diterima, jadi website lain tidak bisa menyuruh
-//     browser pengunjungnya menjalankan perintah
-//   - tool DNS memakai resolver publik, kecuali pengunjung menyebut resolver publik lain
-//   - alamat privat di output traceroute disamarkan
-//   - setiap perintah punya batas waktu dan batas ukuran output; request dibatasi per menit
+// This is not a shell. The callers are anonymous visitors, so:
+//   - only the commands and flags below are accepted; nothing goes through a shell
+//   - every host a tool will contact is resolved here first (through public resolvers, not the
+//     LAN's), and private, loopback, link-local, CGNAT and multicast addresses are refused, so the
+//     LAN cannot be probed; tools never get an option that lets them pick other hosts themselves
+//     (no dig +trace)
+//   - rdap is the one exception: it finds its server itself, but only in IANA's list of registries,
+//     and the systemd unit keeps private addresses out of its reach
+//   - only JSON requests from the site itself are accepted, so other websites cannot make their
+//     visitors' browsers run commands
+//   - DNS tools use a public resolver unless the visitor names another public one
+//   - private addresses in traceroute output are masked
+//   - every command has a time limit and an output size limit; requests are limited per minute
 import { spawn } from "node:child_process"
 import { Resolver } from "node:dns/promises"
 import { createServer } from "node:http"
@@ -25,14 +27,14 @@ import { connect, isIP } from "node:net"
 
 const PORT = Number(process.env.NETAPI_PORT ?? 8787)
 const HOST = process.env.NETAPI_HOST ?? "127.0.0.1"
-const BIN_DIR = process.env.NETAPI_BIN_DIR ?? "" // tes mengarahkannya ke binary tiruan
+const BIN_DIR = process.env.NETAPI_BIN_DIR ?? "" // tests point this at fake binaries
 const DEFAULT_RESOLVER = process.env.NETAPI_RESOLVER ?? "1.1.1.1"
-// Nama host di-resolve lewat resolver publik, bukan resolver sistem (sering kali router rumah),
-// supaya API ini tidak bisa dipakai mencari nama yang hanya ada di LAN.
+// Host names are resolved through public resolvers, not the system resolver (often the home
+// router), so this API cannot be used to look up names that exist only on the LAN.
 const resolver = new Resolver({ timeout: 3000, tries: 2 })
 resolver.setServers([...new Set([DEFAULT_RESOLVER, "1.1.1.1", "8.8.8.8"])])
-// Khusus tes: port whois selain 43, dan peta host -> alamat yang melewati filter alamat.
-// Biarkan keduanya kosong di production.
+// Tests only: a whois port other than 43, and a host -> address map that skips the address filter.
+// Leave both empty in production.
 const WHOIS_PORT = Number(process.env.NETAPI_WHOIS_PORT ?? 43)
 const TEST_HOSTS = process.env.NETAPI_TEST_HOSTS ? JSON.parse(process.env.NETAPI_TEST_HOSTS) : {}
 
@@ -42,7 +44,7 @@ const MAX_CONCURRENT = 4
 const MAX_OUTPUT_BYTES = 96 * 1024
 const MAX_BODY_BYTES = 4096
 
-// bait: request yang hanya dikirim penyerang mendapat "nice try" di pesan error-nya.
+// bait: requests that only an attacker would send get "nice try" in the error message.
 const NICE_TRY_LAN = "Nice try."
 const SHELL_TRICK = /[;&|`$<>\\]|\.\.\//
 
@@ -55,7 +57,7 @@ class UserError extends Error {
 
 const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key)
 
-// ---------------------------------------------------------------- filter alamat
+// ---------------------------------------------------------------- address filter
 
 function ipv4ToInt(ip) {
   return ip.split(".").reduce((acc, part) => acc * 256 + Number(part), 0)
@@ -72,7 +74,7 @@ function isBlockedV4(ip) {
   return BLOCKED_V4.some(({ base, size }) => value >= base && value < base + size)
 }
 
-/** "2002:c0a8::1" -> [0x2002, 0xc0a8, 0, 0, 0, 0, 0, 1]; bagian IPv4 bertitik di akhir juga ditangani. */
+/** "2002:c0a8::1" -> [0x2002, 0xc0a8, 0, 0, 0, 0, 0, 1]; a dotted IPv4 part at the end is handled too. */
 function expandV6(ip) {
   let text = ip.toLowerCase().split("%")[0]
   const dotted = text.match(/(\d+)\.(\d+)\.(\d+)\.(\d+)$/)
@@ -90,15 +92,15 @@ function expandV6(ip) {
 function isBlockedV6(ip) {
   const g = expandV6(ip)
   const v4 = (hi, lo) => `${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`
-  if (g.slice(0, 6).every((x) => x === 0)) return true // ::, ::1 dan IPv4-compatible ::a.b.c.d
+  if (g.slice(0, 6).every((x) => x === 0)) return true // ::, ::1 and IPv4-compatible ::a.b.c.d
   if (g.slice(0, 5).every((x) => x === 0) && g[5] === 0xffff) return true // IPv4-mapped ::ffff:a.b.c.d
-  if (g[0] === 0x64 && g[1] === 0xff9b) return true // NAT64 64:ff9b::/96 dan 64:ff9b:1::/48
-  if (g[0] === 0x2002) return isBlockedV4(v4(g[1], g[2])) // 6to4 membawa alamat IPv4
+  if (g[0] === 0x64 && g[1] === 0xff9b) return true // NAT64 64:ff9b::/96 and 64:ff9b:1::/48
+  if (g[0] === 0x2002) return isBlockedV4(v4(g[1], g[2])) // 6to4 carries an IPv4 address
   if (g[0] === 0x2001 && g[1] === 0) return true // Teredo 2001::/32
-  if (g[0] === 0x2001 && g[1] === 0xdb8) return true // dokumentasi 2001:db8::/32
+  if (g[0] === 0x2001 && g[1] === 0xdb8) return true // documentation 2001:db8::/32
   if (g[0] === 0x100 && g[1] === 0 && g[2] === 0 && g[3] === 0) return true // discard 100::/64
   if ((g[0] & 0xfe00) === 0xfc00) return true // fc00::/7 unique local
-  if ((g[0] & 0xffc0) === 0xfe80 || (g[0] & 0xffc0) === 0xfec0) return true // link-local, site-local lama
+  if ((g[0] & 0xffc0) === 0xfe80 || (g[0] & 0xffc0) === 0xfec0) return true // link-local, former site-local
   if ((g[0] & 0xff00) === 0xff00) return true // ff00::/8 multicast
   return false
 }
@@ -111,7 +113,7 @@ function isBlockedAddress(ip) {
 }
 
 const HOSTNAME_RE = /^(?=.{1,253}$)([a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?\.)+[a-z0-9-]{2,63}$/
-// Pertanyaan DNS boleh berupa satu label ("com") atau root (".").
+// DNS questions may be a single label ("com") or the root (".").
 const DNS_NAME_RE = /^(?=.{1,253}$)(\.|([a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?\.)*[a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?\.?)$/
 
 function cleanHost(raw) {
@@ -132,7 +134,7 @@ async function resolvePublicDns(host) {
   ]
 }
 
-/** Me-resolve host yang akan dihubungi tool dan mengembalikan { address, family } yang publik. */
+/** Resolves a host that a tool will contact and returns its public { address, family }. */
 async function publicTarget(raw, wantFamily = 0) {
   const host = cleanHost(raw)
   if (has(TEST_HOSTS, host)) return { host, address: TEST_HOSTS[host], family: 4 }
@@ -141,8 +143,8 @@ async function publicTarget(raw, wantFamily = 0) {
     if (isBlockedAddress(host)) throw new UserError(`${host} is in a private or reserved address range. ${NICE_TRY_LAN}`, 403)
     usable = [{ address: host, family: isIP(host) }]
   } else if (HOSTNAME_RE.test(host)) {
-    // Pesannya sama untuk nama yang tidak ada dan nama yang hanya menunjuk ke alamat privat,
-    // jadi jawabannya tidak membocorkan nama internal mana yang ada.
+    // Same message for names that do not exist and names that only point at private addresses, so
+    // the answer does not reveal which internal names exist.
     usable = (await resolvePublicDns(host)).filter((a) => !isBlockedAddress(a.address))
     if (usable.length === 0) throw new UserError(`${host} does not resolve to a public address`, 422)
   } else {
@@ -174,11 +176,11 @@ function intOption(value, name, min, max) {
   return n
 }
 
-/** Baris "# host resolves to alamat" di awal output, kalau target diberikan sebagai nama. */
+/** The "# host resolves to address" line that starts the output when the target was given as a name. */
 const resolvedBanner = (target) => (target.host === target.address ? "" : `# ${target.host} resolves to ${target.address}\n`)
 
-// ---------------------------------------------------------------- penyusun perintah
-// Setiap builder mengubah argumen pengunjung menjadi { bin, argv, deadline }, atau melempar UserError.
+// ---------------------------------------------------------------- command builders
+// Each builder turns the visitor's arguments into { bin, argv, deadline }, or throws a UserError.
 
 const RECORD_TYPES = new Set(["A", "AAAA", "ANY", "CAA", "CNAME", "DNSKEY", "DS", "MX", "NS", "PTR", "SOA", "SRV", "TXT"])
 const DIG_OPTIONS = new Set([
@@ -186,8 +188,8 @@ const DIG_OPTIONS = new Set([
   "question", "noquestion", "comments", "nocomments", "stats", "nostats", "cmd", "nocmd", "tcp", "notcp",
   "dnssec", "nodnssec", "multiline", "nomultiline", "recurse", "norecurse", "ttlid", "nottlid",
 ])
-// +trace sengaja tidak ada: dig akan menanyai sendiri setiap name server di sepanjang delegasi,
-// di alamat yang dipilih pemilik domain (termasuk alamat privat), melewati filter di atas.
+// +trace is missing on purpose: dig would query every name server along the delegation itself, at
+// addresses chosen by the domain owner (private ones included), past the filter above.
 
 const builders = {
   async ping(args) {
@@ -298,16 +300,39 @@ const builders = {
     const resolved = await publicTarget(target, family)
     return {
       bin: "traceroute",
-      // -n: tanpa reverse lookup (lebih cepat, dan resolver lokal tidak ikut terpakai). Satu probe per hop, tunggu 1 detik.
+      // -n: no reverse lookups (faster, and the local resolver is not used). One probe per hop, 1 second wait.
       argv: ["-n", resolved.family === 6 ? "-6" : "-4", "-q", "1", "-w", "1", "-m", String(maxHops), resolved.address],
       deadline: (maxHops + 6) * 1000,
       banner: resolvedBanner(resolved),
       maskPrivate: true,
     }
   },
+
+  async rdap(args) {
+    let json = false
+    let target
+    for (const a of args) {
+      if (a === "-j" || a === "--json") json = true
+      else if (a.startsWith("-")) throw new UserError(`rdap: option '${a}' is not available here (allowed: --json)`)
+      else if (target) throw new UserError("rdap: only one domain, IP address or AS number can be given")
+      else target = a
+    }
+    if (!target) throw new UserError("usage: rdap [--json] <domain|ip|asn>")
+    const subject = cleanHost(target)
+    const type = isIP(subject) ? "ip" : /^as\d+$/.test(subject) ? "autnum" : "domain"
+    if (type === "ip") publicIpLiteral(subject)
+    if (type === "domain" && !HOSTNAME_RE.test(subject)) throw new UserError(`'${target.slice(0, 80)}' is not a valid domain, IP address or AS number`)
+    return {
+      bin: "rdap",
+      // --type: without it the client also accepts URLs, which would let a visitor pick the server.
+      // --cache-dir= turns off the disk cache: it lives in the home directory, read-only here.
+      argv: [`--type=${type}`, "--cache-dir=", "--timeout=10", ...(json ? ["--json"] : []), subject],
+      deadline: 12000,
+    }
+  },
 }
 
-// ---------------------------------------------------------------- whois (TCP 43, tanpa binary)
+// ---------------------------------------------------------------- whois (TCP 43, no binary)
 
 function whoisQuery(address, query, signal) {
   return new Promise((resolve, reject) => {
@@ -331,7 +356,7 @@ function whoisQuery(address, query, signal) {
   })
 }
 
-/** Mengikuti rujukan IANA -> registry -> registrar, dan memeriksa setiap host rujukan sebelum dihubungi. */
+/** Follows referrals IANA -> registry -> registrar and checks every referred host before contacting it. */
 async function runWhois(args, write, signal) {
   let server
   let subject
@@ -364,7 +389,7 @@ async function runWhois(args, write, signal) {
       text.match(/^\s*Registrar WHOIS Server:\s*(?:whois:\/\/)?(\S+)/im)?.[1] ??
       text.match(/^ReferralServer:\s*(?:r?whois:\/\/)?([^\s:/]+)/im)?.[1]
     const following = !server && referral && !visited.has(cleanHost(referral)) && hop < 3
-    // Jawaban IANA hanya penunjuk; ditampilkan hanya kalau tidak ada lanjutan.
+    // IANA's answer is only a pointer; it is shown only when nothing follows it.
     if (!(target.host === "whois.iana.org" && following)) {
       write(`# ${target.host}\n\n${text.trim()}\n\n`)
     }
@@ -373,7 +398,7 @@ async function runWhois(args, write, signal) {
   return 0
 }
 
-// ---------------------------------------------------------------- pembatasan request
+// ---------------------------------------------------------------- request limits
 
 const hits = new Map()
 let globalHits = []
@@ -394,7 +419,7 @@ function allow(client) {
   return true
 }
 
-// Catatan client yang sudah sepi lebih dari semenit dibuang, supaya Map tidak terus membesar.
+// Forget clients that have been idle for more than a minute, so the Map does not keep growing.
 setInterval(() => {
   const windowStart = Date.now() - 60_000
   for (const [client, times] of hits) {
@@ -416,8 +441,8 @@ function sendJson(res, status, body) {
 }
 
 /**
- * Alamat pengunjung untuk rate limit: header cf-connecting-ip (Cloudflare), x-real-ip (nginx) atau
- * x-forwarded-for. Kalau isinya bukan alamat IP, dipakai alamat koneksinya langsung.
+ * The visitor's address for the rate limit: the cf-connecting-ip (Cloudflare), x-real-ip (nginx) or
+ * x-forwarded-for header. If that is not an IP address, the address of the connection itself.
  */
 function clientOf(req) {
   const header = req.headers["cf-connecting-ip"] ?? req.headers["x-real-ip"] ?? String(req.headers["x-forwarded-for"] ?? "").split(",")[0]
@@ -441,13 +466,13 @@ function readBody(req) {
   })
 }
 
-// Setiap deretan angka hex, titik dan titik dua adalah kandidat; hanya alamat IPv4/IPv6 privat yang diganti.
+// Every run of hex digits, dots and colons is a candidate; only private IPv4/IPv6 addresses are replaced.
 const ADDRESS_LIKE = /[0-9a-f.:]{2,}(?:%[\w.-]+)?/gi
 function maskPrivateAddresses(text) {
   return text.replace(ADDRESS_LIKE, (token) => (isIP(token) && isBlockedAddress(token) ? "[private]" : token))
 }
 
-/** Output dikirim sebagai server-sent events supaya lewat nginx dan Cloudflare tanpa ditahan buffer. */
+/** Output is sent as server-sent events, so it passes through nginx and Cloudflare without being buffered. */
 function openStream(res) {
   res.writeHead(200, {
     "content-type": "text/event-stream; charset=utf-8",
@@ -472,7 +497,7 @@ function openStream(res) {
   }
 }
 
-/** Menjalankan binary tanpa shell, mengalirkan stdout/stderr, dan mematikannya kalau lewat batas waktu. */
+/** Runs a binary without a shell, streams stdout/stderr, and kills it when it exceeds the time limit. */
 function runBinary(plan, stream, signal) {
   return new Promise((resolve) => {
     const child = spawn(BIN_DIR ? `${BIN_DIR}/${plan.bin}` : plan.bin, plan.argv, {
@@ -500,9 +525,9 @@ function runBinary(plan, stream, signal) {
 }
 
 async function handleRun(req, res) {
-  // Halaman dari situs lain hanya bisa mengirim request "sederhana" tanpa preflight CORS, dan API ini
-  // tidak menjawab preflight. Mewajibkan JSON berarti website lain tidak bisa memicu perintah dari
-  // browser pengunjungnya.
+  // Pages on other sites can only send "simple" requests without a CORS preflight, and this API
+  // does not answer preflights. Requiring JSON means other websites cannot trigger commands from
+  // their visitors' browsers.
   const contentType = String(req.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase()
   if (contentType !== "application/json") return sendJson(res, 415, { error: "expected an application/json body" })
   const fetchSite = req.headers["sec-fetch-site"]
@@ -531,7 +556,7 @@ async function handleRun(req, res) {
   running += 1
   try {
     if (cmd === "whois") {
-      // Validasi sebelum stream dibuka, supaya kesalahan pemakaian kembali sebagai error JSON biasa.
+      // Validate before the stream opens, so usage errors come back as an ordinary JSON error.
       const subjects = args.filter((a, i) => !a.startsWith("-") && args[i - 1] !== "-h")
       if (subjects.length !== 1) throw new UserError("usage: whois [-h server] <domain|ip>")
       const stream = openStream(res)

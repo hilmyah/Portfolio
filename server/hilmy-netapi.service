@@ -12,24 +12,28 @@ Environment=NETAPI_PORT=8787
 Restart=on-failure
 RestartSec=3
 
-# File: /home menjadi tmpfs kosong untuk service ini, kecuali foldernya sendiri yang di-mount
-# read-only, jadi proses yang dibobol pun tidak bisa membaca isi home lain (SSH key dan sebagainya).
+# Files: /home is an empty tmpfs for this service, except its own folder, which is mounted
+# read-only, so even a compromised process cannot read anything else in the home directory (SSH keys
+# and so on).
 ProtectHome=tmpfs
 BindReadOnlyPaths=/home/hilmy/projects/Portfolio/server
+# rdap resolves names through /etc/resolv.conf. The host's file points at the router, which the
+# address rule below blocks, so this service gets its own with public resolvers.
+BindReadOnlyPaths=/home/hilmy/projects/Portfolio/server/resolv.conf:/etc/resolv.conf
 ProtectSystem=strict
 PrivateTmp=true
 PrivateDevices=true
 UMask=0077
 
-# Jaringan: lapisan cadangan di level kernel untuk filter alamat di netapi.mjs. Tidak ada lalu
-# lintas ke atau dari alamat privat, CGNAT, link-local maupun multicast. localhost tetap boleh
-# karena nginx terhubung lewat 127.0.0.1.
+# Network: a kernel-level backup for the address filter in netapi.mjs. No traffic to or from
+# private, CGNAT, link-local or multicast addresses. localhost stays allowed because nginx connects
+# through 127.0.0.1.
 IPAddressAllow=localhost
 IPAddressDeny=10.0.0.0/8 100.64.0.0/10 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 fc00::/7 link-local multicast
 RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
 
-# Hak akses dan antarmuka kernel yang tidak pernah dibutuhkan. ping tetap jalan tanpa capability
-# lewat socket ICMP tanpa hak root (net.ipv4.ping_group_range).
+# Privileges and kernel interfaces that are never needed. ping still works without capabilities
+# through unprivileged ICMP sockets (net.ipv4.ping_group_range).
 NoNewPrivileges=true
 CapabilityBoundingSet=
 RestrictSUIDSGID=true
@@ -47,7 +51,8 @@ SystemCallArchitectures=native
 SystemCallFilter=@system-service
 SystemCallErrorNumber=EPERM
 MemoryMax=128M
-TasksMax=32
+# rdap is a Go program with 5 to 6 threads; four at once plus node need more than 32.
+TasksMax=64
 
 [Install]
 WantedBy=multi-user.target

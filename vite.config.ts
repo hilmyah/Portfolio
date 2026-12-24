@@ -5,14 +5,14 @@ import { defineConfig } from "vite"
 import { precompress, securityTxt } from "./vite.plugins"
 
 export default defineConfig({
-  // Kode tetap ditulis dengan API React (import dari "react"), tapi yang dibundel adalah Preact
-  // lewat preact/compat: JavaScript halaman turun dari sekitar 95 KB menjadi 25 KB (gzip).
-  // prerender: saat build, halaman dirender sekali ke dalam #root di index.html (src/prerender.tsx),
-  // jadi browser langsung menggambarnya tanpa menunggu JavaScript.
-  // precompress dan securityTxt hanya jalan saat build, lihat vite.plugins.ts.
+  // The code is still written against the React API (imports from "react"), but what gets bundled
+  // is Preact through preact/compat: the page's JavaScript drops from about 95 KB to 25 KB (gzip).
+  // prerender: during the build, the page is rendered once into #root in index.html
+  // (src/prerender.tsx), so browsers paint it right away without waiting for JavaScript.
+  // precompress and securityTxt run only during the build, see vite.plugins.ts.
   plugins: [preact({ prerender: { enabled: true, renderTarget: "#root" } }), tailwindcss(), securityTxt(), precompress()],
-  // Saat development, /api/ diteruskan ke situs yang sudah online supaya perintah jaringan di
-  // terminal memakai backend asli (server/netapi.mjs). Ganti target untuk mencoba backend lokal.
+  // During development, /api/ is forwarded to the live site, so the network commands in the
+  // terminal use the real backend (server/netapi.mjs). Change the target to try a local backend.
   server: {
     proxy: {
       "/api": { target: "https://hilmyah.my.id", changeOrigin: true },

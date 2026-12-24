@@ -4,13 +4,13 @@ import type { Project } from "@/data"
 import { Reveal } from "@/components/Reveal"
 import { cn } from "@/lib/utils"
 
-// Project dikelompokkan per folder, dengan urutan sesuai kemunculan pertama di data.ts.
+// Projects are grouped by folder, in the order they first appear in data.ts.
 const FOLDERS = PROJECTS.reduce<Map<string, Project[]>>((folders, project) => {
   folders.set(project.folder, [...(folders.get(project.folder) ?? []), project])
   return folders
 }, new Map())
 
-// Warna kertas label folder, bergiliran.
+// Paper colors of the folder labels, used in turn.
 const LABEL_COLORS = [
   "bg-yellow-100 border-yellow-300",
   "bg-pink-100 border-pink-300",
@@ -95,7 +95,7 @@ export function Projects() {
                     {items.length} {items.length === 1 ? "file" : "files"}
                   </span>
                 </button>
-                {/* Buka-tutup folder: tinggi baris grid dianimasikan dari 0fr ke 1fr. */}
+                {/* Opening and closing a folder: the height of the grid row animates from 0fr to 1fr. */}
                 <div className={cn("grid overflow-hidden transition-[grid-template-rows]", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")} id={`folder-${folder}`}>
                   <div className="min-h-0">
                     <ul className="divide-y divide-border">

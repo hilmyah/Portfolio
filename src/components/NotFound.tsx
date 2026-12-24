@@ -1,10 +1,10 @@
 import * as React from "react"
 import { PROMPT_HOST, PROMPT_USER } from "@/data"
 
-// URL selain halaman utama dijawab nginx dengan status 404 dan isi halaman ini
-// (server/nginx/portfolio.conf). Komponen ini memberi tahu bahwa alamatnya tidak ada, dengan gaya
-// terminal, di atas portfolio. URL baru dibaca setelah halaman tersambung (effect): HTML hasil
-// prerender dibuat untuk "/", jadi render pertama di browser juga harus kosong.
+// nginx answers every URL other than the main page with a 404 status and this page as the body
+// (server/nginx/portfolio.conf). This component shows, in terminal style above the portfolio, that
+// the address does not exist. The URL is read only after hydration (effect): the prerendered HTML
+// is made for "/", so the first render in the browser has to be empty as well.
 
 const HOME_PATHS = new Set(["/", "/index.html"])
 const MAX_SHOWN = 64
@@ -16,7 +16,7 @@ function missingPath(): string | null {
   try {
     shown = decodeURIComponent(pathname)
   } catch {
-    // %-encoding yang rusak: tampilkan apa adanya
+    // broken %-encoding: show it as it is
   }
   return shown.length > MAX_SHOWN ? `${shown.slice(0, MAX_SHOWN - 3)}...` : shown
 }
@@ -43,7 +43,7 @@ export function NotFound() {
   }
 
   return (
-    // pb-4: stiker di atas foto hero menjorok ke atas, jangan sampai menutupi kotak ini.
+    // pb-4: the stickers above the hero photo stick out at the top and must not cover this box.
     <div className="mx-auto max-w-6xl px-4 pb-4 pt-6">
       <section
         aria-label="Page not found"

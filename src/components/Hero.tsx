@@ -5,11 +5,11 @@ import { heroPhotoLoaded, releaseAfterHeroPhoto } from "@/lib/heroPhoto"
 import { prefersReducedMotion } from "@/lib/theme"
 import { usePauseOffscreen } from "@/lib/usePauseOffscreen"
 
-// Stiker hobi di sekitar foto. Posisinya diacak sekali per pengunjung lalu disimpan di
-// localStorage, supaya tidak berpindah-pindah setiap halaman dibuka.
+// Hobby stickers around the photo. Their positions are randomized once per visitor and saved in
+// localStorage, so they do not move every time the page is opened.
 const STICKER_EMOJIS = ["💻", "☕", "🎸", "📚", "🎬", "🧥", "🎵", "⛰️", "🥐", "🚴", "✂️"]
 
-// Naikkan versi key ini kalau bentuk datanya berubah, supaya layout lama tidak dipakai lagi.
+// Bump the version in this key when the data shape changes, so old layouts are no longer used.
 const STORAGE_KEY = "heroStickerInstances:v10"
 
 type Sticker = {
@@ -29,10 +29,10 @@ type Side = "top" | "right" | "bottom" | "left"
 type Range = readonly [number, number]
 
 const MAX_ATTEMPTS = 64
-const MIN_DISTANCE_PCT = 7 // jarak minimum antar stiker, dalam persen ukuran kolom
-const EDGE_PADDING = 12 // px dari sudut kartu foto
-const OUTSIDE_DISTANCE: Range = [12, 22] // px di luar tepi kartu
-const EDGE_OFFSET: Range = [-4, 4] // px dari tepi kartu, untuk stiker yang menempel di tepi
+const MIN_DISTANCE_PCT = 7 // minimum distance between stickers, in percent of the column size
+const EDGE_PADDING = 12 // px from the corners of the photo card
+const OUTSIDE_DISTANCE: Range = [12, 22] // px outside the card edge
+const EDGE_OFFSET: Range = [-4, 4] // px from the card edge, for stickers that sit on the edge
 const TANGENT_JITTER: Range = [-14, 14]
 const ROTATE: Range = [-9, 9]
 const SCALE_OUTSIDE: Range = [1.02, 1.15]
@@ -64,14 +64,14 @@ function saveLayout(layout: Sticker[]) {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(layout))
   } catch {
-    // localStorage tidak tersedia: layout diacak lagi di kunjungan berikutnya
+    // localStorage is not available: the layout is randomized again on the next visit
   }
 }
 
-/** Titik acak di salah satu sisi kartu, sedikit di luar (60%) atau tepat di tepinya (40%). */
+/** Random point on one side of the card, slightly outside (60%) or right on the edge (40%). */
 function pointNear(card: DOMRect, side: Side): { x: number; y: number; outside: boolean } {
   const outside = Math.random() < 0.6
-  const t = (random([0.12, 0.88]) + random([0.12, 0.88])) / 2 // cenderung ke tengah sisi
+  const t = (random([0.12, 0.88]) + random([0.12, 0.88])) / 2 // tends toward the middle of the side
   const distance = random(OUTSIDE_DISTANCE)
   const edge = random(EDGE_OFFSET)
   const tangent = random(TANGENT_JITTER)
@@ -113,7 +113,7 @@ function generateLayout(column: DOMRect, card: DOMRect): Sticker[] {
       const farEnough = placed.every((p) => Math.hypot(p.leftPct - candidate.leftPct, p.topPct - candidate.topPct) >= MIN_DISTANCE_PCT)
       if (farEnough) sticker = candidate
     }
-    // Tidak menemukan tempat kosong: taruh dekat sudut kiri atas kartu.
+    // No free spot found: place it near the top left corner of the card.
     placed.push(
       sticker ?? {
         id,
@@ -132,7 +132,7 @@ function generateLayout(column: DOMRect, card: DOMRect): Sticker[] {
   return placed
 }
 
-/** Foto condong mengikuti kursor dengan kilau tipis. Hanya untuk mouse/trackpad. */
+/** Tilts the photo toward the cursor with a faint glare. Mouse and trackpad only. */
 function useTilt(area: React.RefObject<HTMLDivElement | null>, card: React.RefObject<HTMLDivElement | null>) {
   React.useEffect(() => {
     const areaEl = area.current
@@ -178,8 +178,8 @@ export function Hero() {
   useTilt(columnRef, cardRef)
   usePauseOffscreen(sectionRef)
 
-  // Foto sudah selesai diunduh sebelum halaman tampil (koneksi cepat atau dari cache): ikut tergambar
-  // di frame pertama, jadi ikon tools bisa langsung dilepas.
+  // The photo finished loading before the page was shown (fast connection or cache): it is painted
+  // in the first frame, so the tool icons can be released right away.
   React.useEffect(() => {
     if (photoRef.current?.complete) releaseAfterHeroPhoto()
   }, [])
@@ -190,7 +190,7 @@ export function Hero() {
       setStickers(saved)
       return
     }
-    // Ukuran kartu baru pasti setelah frame pertama selesai di-layout.
+    // The card size is only final after the first frame has been laid out.
     const frame = requestAnimationFrame(() => {
       if (!columnRef.current || !cardRef.current) return
       const layout = generateLayout(columnRef.current.getBoundingClientRect(), cardRef.current.getBoundingClientRect())
@@ -228,7 +228,7 @@ export function Hero() {
             <span aria-hidden className="absolute -left-3 -bottom-3 h-10 w-24 rotate-[-4deg] bg-[url('@/assets/img/washi.svg')] bg-contain bg-no-repeat opacity-80" />
           </div>
 
-          {/* Stiker berada di atas foto, tapi diletakkan di tepi kartu supaya wajah tidak tertutup. */}
+          {/* The stickers are above the photo but placed at the card edges, so they do not cover the face. */}
           <div className="absolute inset-0 z-20 pointer-events-none">
             {stickers.map((s) => (
               <span
@@ -246,7 +246,7 @@ export function Hero() {
                     "--rot": `${s.rotateDeg}deg`,
                     "--base-scale": s.scale,
                     animationDelay: `${s.delayMs}ms`,
-                    // keyframes berisi 10 putaran (lihat catatan animasi di index.css)
+                    // the keyframes hold 10 cycles (see the animation notes in index.css)
                     animationDuration: `${s.durationMs * 10}ms`,
                   } as React.CSSProperties
                 }

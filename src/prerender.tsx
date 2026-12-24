@@ -1,22 +1,22 @@
-// Dipanggil saat build oleh prerender di @preact/preset-vite (vite.config.ts), tidak pernah di
-// browser. index.html jadi sudah berisi halaman utuh, sehingga browser bisa langsung menggambarnya
-// tanpa menunggu JavaScript; JavaScript lalu hanya menyambungkan event (hydrate, src/main.tsx).
+// Called during the build by prerender in @preact/preset-vite (vite.config.ts), never in the
+// browser. index.html then contains the whole page, so browsers can paint it right away without
+// waiting for JavaScript; JavaScript only attaches the events afterwards (hydrate, src/main.tsx).
 //
-// Aturan untuk komponen: render di sini berjalan di Node, tanpa window, document, localStorage
-// atau matchMedia. Yang bergantung pada pengunjung (tema, URL, ukuran layar, data tersimpan) dibaca
-// di useEffect atau dipilih lewat CSS. Saat menyambungkan, Preact tidak mengoreksi atribut yang
-// berbeda dari HTML ini, jadi selisih tidak menimbulkan error tapi tampil salah.
+// Rules for components: rendering here runs in Node, without window, document, localStorage or
+// matchMedia. Anything that depends on the visitor (theme, URL, screen size, saved data) is read in
+// useEffect or chosen through CSS. While hydrating, Preact does not correct attributes that differ
+// from this HTML, so a mismatch causes no error but looks wrong.
 import type { ReactElement } from "react"
 import { renderToString } from "preact-render-to-string"
 import { TOOL_ICONS } from "@/assets/tools/icons"
 import { PROFILE, SITE_URL, SOCIALS, TOOLS } from "@/data"
 
 export default function prerenderPage(app: ReactElement) {
-  // Build gagal kalau TOOLS menyebut ikon yang filenya tidak ada, daripada kotak kosong di situs.
+  // Fail the build when TOOLS names an icon whose file does not exist, instead of showing an empty box.
   const missing = TOOLS.filter((tool) => !TOOL_ICONS[tool.icon]).map((tool) => `src/assets/tools/${tool.icon}.svg`)
-  if (missing.length) throw new Error(`Ikon tools tidak ditemukan: ${missing.join(", ")}`)
+  if (missing.length) throw new Error(`Tool icons not found: ${missing.join(", ")}`)
 
-  // Data terstruktur untuk mesin pencari: pemilik situs dan akun resminya (sameAs).
+  // Structured data for search engines: the owner of the site and their official accounts (sameAs).
   // Format: https://developers.google.com/search/docs/appearance/structured-data/profile-page
   const profilePage = {
     "@context": "https://schema.org",
@@ -37,9 +37,9 @@ export default function prerenderPage(app: ReactElement) {
     html: renderToString(app),
     head: {
       elements: new Set([
-        // Foto profil (elemen terbesar di layar pertama) mulai diunduh sebelum <body> dibaca.
+        // The profile photo (largest element on the first screen) starts loading before <body> is read.
         { type: "link", props: { rel: "preload", as: "image", href: PROFILE.photo.src, fetchpriority: "high" } },
-        // "<" di-escape supaya isi JSON tidak bisa menutup tag <script>.
+        // "<" is escaped so the content of the JSON cannot close the <script> tag.
         { type: "script", props: { type: "application/ld+json", children: JSON.stringify(profilePage).replace(/</g, "\\u003c") } },
       ]),
     },

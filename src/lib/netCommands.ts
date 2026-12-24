@@ -1,18 +1,20 @@
-// Perintah jaringan untuk terminal.
+// Network commands for the terminal.
 //
-// Kalau backend situs aktif (server/netapi.mjs di balik /api/), ping, dig, whois, nslookup, host dan
-// traceroute dijalankan di server dengan flag aslinya, dan output-nya dialirkan ke sini baris demi baris.
+// When the site's backend is up (server/netapi.mjs behind /api/), ping, dig, whois, rdap, nslookup,
+// host and traceroute run on the server with their real flags, and their output is streamed here
+// line by line.
 //
-// Tanpa backend (hosting statis, dev server tanpa proxy) tiga di antaranya tetap jalan dari browser
-// pengunjung dengan opsi yang lebih sedikit:
-//   dig    -> DNS over HTTPS (dns.google, cadangannya cloudflare-dns.com)
-//   whois  -> RDAP over HTTPS (rdap.org meneruskan ke registry yang berwenang)
-//   ping   -> HTTPS HEAD yang diukur waktunya (browser tidak bisa mengirim ICMP)
+// Without a backend (static hosting, dev server without a proxy), four of them still work from the
+// visitor's browser with fewer options:
+//   dig          -> DNS over HTTPS (dns.google, with cloudflare-dns.com as the backup)
+//   whois, rdap  -> RDAP over HTTPS (rdap.org redirects to the registry in charge)
+//   ping         -> timed HTTPS HEAD requests (browsers cannot send ICMP)
 //
-// myip selalu berjalan dari browser: membaca /cdn-cgi/trace yang dijawab Cloudflare sendiri.
+// myip always runs in the browser: it reads /cdn-cgi/trace, which Cloudflare answers itself.
+import { TERMINAL_COMMANDS } from "@/data"
 import type { CommandContext, TerminalLine, TerminalResult, Tone } from "@/lib/terminal"
 
-export const REMOTE_COMMANDS = ["ping", "dig", "whois", "nslookup", "host", "traceroute"] as const
+export const REMOTE_COMMANDS = ["ping", "dig", "whois", "rdap", "nslookup", "host", "traceroute"] as const
 export type RemoteCommand = (typeof REMOTE_COMMANDS)[number]
 
 const line = (text: string, tone?: Tone, href?: string): TerminalLine => ({ text, tone, href })
@@ -22,8 +24,9 @@ const pad = (value: string, width: number) => (value.length >= width ? value : v
 const HOSTNAME_RE = /^(?=.{1,253}$)([a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?\.)+[a-z0-9-]{2,63}$/
 const IPV4_RE = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/
 const IPV6_RE = /^[0-9a-f:]+$/
+const AUTNUM_RE = /^as\d+$/
 
-/** Menerima "example.com", "https://example.com/path" atau "example.com." dan mengembalikan host-nya saja. */
+/** Accepts "example.com", "https://example.com/path" or "example.com." and returns only the host. */
 function cleanHost(raw: string): string {
   return raw
     .trim()
@@ -38,7 +41,7 @@ const isIp = (host: string) => IPV4_RE.test(host) || (host.includes(":") && IPV6
 const isAbort = (error: unknown) => error instanceof DOMException && error.name === "AbortError"
 const interrupted = (): TerminalResult => ({ lines: [line("^C", "muted")] })
 
-/** fetch() yang menyerah setelah timeoutMs, dan ikut berhenti saat perintah dibatalkan (Ctrl+C). */
+/** fetch() that gives up after timeoutMs, and also stops when the command is cancelled (Ctrl+C). */
 async function timedFetch(url: string, init: RequestInit, signal: AbortSignal, timeoutMs: number): Promise<Response> {
   const controller = new AbortController()
   const onAbort = () => controller.abort()
@@ -75,18 +78,18 @@ function sleep(ms: number, signal: AbortSignal): Promise<void> {
   })
 }
 
-// ---------------------------------------------------------------- eksekusi di server
+// ---------------------------------------------------------------- running on the server
 
 type ServerOutcome =
   | { kind: "done"; result: TerminalResult }
   | { kind: "unavailable"; note?: string; reason?: string }
 
-// Setelah backend tidak ditemukan, server tidak ditanya lagi selama semenit, supaya hosting statis
-// tidak membayar satu request gagal untuk setiap perintah.
+// Once the backend was not found, the server is not asked again for a minute, so static hosting
+// does not pay for a failed request with every command.
 const BACKEND_RETRY_MS = 60_000
 let backendMissingSince = 0
 
-/** Baris komentar output dig/whois diredupkan, seperti terminal dengan syntax highlighting. */
+/** Comment lines in dig/whois/rdap output are dimmed, like in a terminal with syntax highlighting. */
 const outputLine = (text: string): TerminalLine => line(text, /^\s*(;|#|%|>>>)/.test(text) ? "muted" : undefined)
 
 async function runOnServer(cmd: RemoteCommand, args: string[], ctx: CommandContext): Promise<ServerOutcome> {
@@ -118,9 +121,9 @@ async function runOnServer(cmd: RemoteCommand, args: string[], ctx: CommandConte
       const data = (await response.json()) as { error?: string }
       if (data.error) reason = data.error
     } catch {
-      // tetap pakai status HTTP sebagai alasan
+      // keep the HTTP status as the reason
     }
-    // 400, 403 dan 422 adalah penilaian atas argumennya, jadi final. Selain itu artinya "sedang tidak bisa".
+    // 400, 403 and 422 are verdicts on the arguments, so they are final. Anything else means "not right now".
     if (response.status === 400 || response.status === 403 || response.status === 422) {
       return { kind: "done", result: { lines: [line(reason, "error")] } }
     }
@@ -132,7 +135,7 @@ async function runOnServer(cmd: RemoteCommand, args: string[], ctx: CommandConte
     return { kind: "unavailable" }
   }
 
-  // Server-sent events: potongan output "data: <string json>", lalu "event: done".
+  // Server-sent events: chunks of output as "data: <json string>", then "event: done".
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
   let events = ""
@@ -165,7 +168,7 @@ async function runOnServer(cmd: RemoteCommand, args: string[], ctx: CommandConte
       }
     }
   } catch {
-    // koneksi putus; yang sudah sampai sudah tampil di layar
+    // the connection dropped; whatever arrived is already on screen
   } finally {
     ctx.signal.removeEventListener("abort", onAbort)
   }
@@ -173,7 +176,7 @@ async function runOnServer(cmd: RemoteCommand, args: string[], ctx: CommandConte
   return { kind: "done", result: ctx.signal.aborted ? interrupted() : { lines: [] } }
 }
 
-// ---------------------------------------------------------------- cadangan di browser: dig
+// ---------------------------------------------------------------- browser fallback: dig
 
 const RECORD_TYPES: Record<string, number> = {
   A: 1, NS: 2, CNAME: 5, SOA: 6, PTR: 12, MX: 15, TXT: 16, AAAA: 28, SRV: 33, CAA: 257,
@@ -262,7 +265,7 @@ async function digInBrowser(args: string[], ctx: CommandContext): Promise<Termin
   return { lines: [line(`dig: lookup failed (${lastError})`, "error")] }
 }
 
-// ---------------------------------------------------------------- cadangan di browser: whois
+// ---------------------------------------------------------------- browser fallback: whois and rdap
 
 type RdapEvent = { eventAction?: string; eventDate?: string }
 type RdapEntity = { roles?: string[]; handle?: string; vcardArray?: [string, unknown[][]]; entities?: RdapEntity[] }
@@ -345,49 +348,56 @@ function describeNetwork(data: RdapObject): TerminalLine[] {
   ]
 }
 
-async function whoisInBrowser(args: string[], ctx: CommandContext): Promise<TerminalResult> {
+async function registryInBrowser(args: string[], ctx: CommandContext, cmd: RemoteCommand): Promise<TerminalResult> {
   const positional: string[] = []
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "-h") i++
     else if (!args[i].startsWith("-")) positional.push(args[i])
   }
   const target = positional[0] ? cleanHost(positional[0]) : ""
-  if (!target || positional.length > 1) return { lines: [line("usage: whois [-h server] <domain|ip>", "error")] }
+  if (!target || positional.length > 1) {
+    return { lines: [line(`usage: ${TERMINAL_COMMANDS.find((c) => c.command === cmd)?.usage}`, "error")] }
+  }
 
-  const ip = isIp(target)
-  if (!ip && !HOSTNAME_RE.test(target)) return { lines: [line(`whois: '${positional[0]}' is not a valid domain or IP address`, "error")] }
+  const kind = isIp(target) ? "ip" : AUTNUM_RE.test(target) ? "autnum" : "domain"
+  if (kind === "domain" && !HOSTNAME_RE.test(target)) {
+    return { lines: [line(`${cmd}: '${positional[0]}' is not a valid domain, IP address or AS number`, "error")] }
+  }
 
-  // Registry hanya mengenal nama yang terdaftar, jadi "www.example.com" dicoba ulang sebagai "example.com".
+  // Registries only know registered names, so "www.example.com" is tried again as "example.com".
   const candidates = [target]
-  if (!ip) {
+  if (kind === "domain") {
     const labels = target.split(".")
     for (let i = 1; labels.length - i >= 2 && candidates.length < 4; i++) candidates.push(labels.slice(i).join("."))
   }
 
   let lastUrl = ""
   for (const candidate of candidates) {
-    lastUrl = `https://rdap.org/${ip ? "ip" : "domain"}/${encodeURIComponent(candidate)}`
+    lastUrl = `https://rdap.org/${kind}/${encodeURIComponent(kind === "autnum" ? candidate.slice(2) : candidate)}`
     try {
       const response = await timedFetch(lastUrl, { headers: { accept: "application/rdap+json, application/json" } }, ctx.signal, 12000)
       if (response.status === 404) continue
       if (!response.ok) {
-        return { lines: [line(`whois: registry answered HTTP ${response.status}`, "error"), line(lastUrl, "muted", lastUrl)] }
+        return { lines: [line(`${cmd}: registry answered HTTP ${response.status}`, "error"), line(lastUrl, "muted", lastUrl)] }
       }
       const data = (await response.json()) as RdapObject
-      const details = ip ? describeNetwork(data) : describeDomain(data)
-      if (details.length === 0) return { lines: [line("whois: the registry returned no usable data", "error"), line(lastUrl, "muted", lastUrl)] }
+      if (cmd === "rdap" && (args.includes("-j") || args.includes("--json"))) {
+        return { lines: JSON.stringify(data, null, 2).split("\n").map((text) => line(text)) }
+      }
+      const details = kind === "domain" ? describeDomain(data) : describeNetwork(data)
+      if (details.length === 0) return { lines: [line(`${cmd}: the registry returned no usable data`, "error"), line(lastUrl, "muted", lastUrl)] }
       let source = "rdap.org"
       try {
         source = new URL(response.url).hostname
       } catch {
-        // tetap pakai label bawaan
+        // keep the default label
       }
       return { lines: [...details, blank(), line(`source: ${source}`, "muted")] }
     } catch (error) {
       if (isAbort(error)) return interrupted()
       return {
         lines: [
-          line("whois: lookup failed", "error"),
+          line(`${cmd}: lookup failed`, "error"),
           line(lastUrl, "muted", lastUrl),
         ],
       }
@@ -395,12 +405,12 @@ async function whoisInBrowser(args: string[], ctx: CommandContext): Promise<Term
   }
   return {
     lines: [
-      line(`whois: no record found for ${target}`, "error"),
+      line(`${cmd}: no record found for ${target}`, "error"),
     ],
   }
 }
 
-// ---------------------------------------------------------------- cadangan di browser: ping
+// ---------------------------------------------------------------- browser fallback: ping
 
 const PING_TIMEOUT_MS = 5000
 const PING_INTERVAL_MS = 700
@@ -470,10 +480,10 @@ async function pingInBrowser(args: string[], ctx: CommandContext): Promise<Termi
   return { lines: summary() }
 }
 
-// ---------------------------------------------------------------- myip (di browser)
+// ---------------------------------------------------------------- myip (in the browser)
 
-// Kode data center Cloudflare adalah kode bandara IATA. Yang biasa melayani pengunjung dari Asia
-// diberi nama kota, ditambah beberapa hub besar; sisanya tampil kodenya saja.
+// Cloudflare data center codes are IATA airport codes. The ones that usually serve visitors from
+// Asia get a city name, plus a few large hubs; for the rest only the code is shown.
 const COLO_CITIES: Record<string, string> = {
   CGK: "Jakarta", SUB: "Surabaya", DPS: "Denpasar", JOG: "Yogyakarta", KNO: "Medan", BTH: "Batam",
   UPG: "Makassar", SIN: "Singapore", KUL: "Kuala Lumpur", JHB: "Johor Bahru", BKK: "Bangkok",
@@ -504,8 +514,9 @@ function countryName(code: string): string {
 }
 
 /**
- * Alamat publik pengunjung menurut Cloudflare. /cdn-cgi/trace dijawab langsung oleh data center
- * Cloudflare yang melayani pengunjung, jadi tidak sampai ke server situs dan tidak butuh netapi.
+ * The visitor's public address according to Cloudflare. /cdn-cgi/trace is answered by the
+ * Cloudflare data center that serves the visitor, so it never reaches the server of this site and
+ * does not need netapi.
  */
 export async function myip(args: string[], ctx: CommandContext): Promise<TerminalResult> {
   if (args.length) return { lines: [line("usage: myip", "error")] }
@@ -532,15 +543,16 @@ export async function myip(args: string[], ctx: CommandContext): Promise<Termina
   return { lines: out }
 }
 
-// ---------------------------------------------------------------- titik masuk
+// ---------------------------------------------------------------- entry point
 
-const BROWSER_FALLBACKS: Partial<Record<RemoteCommand, (args: string[], ctx: CommandContext) => Promise<TerminalResult>>> = {
+const BROWSER_FALLBACKS: Partial<Record<RemoteCommand, (args: string[], ctx: CommandContext, cmd: RemoteCommand) => Promise<TerminalResult>>> = {
   dig: digInBrowser,
-  whois: whoisInBrowser,
+  whois: registryInBrowser,
+  rdap: registryInBrowser,
   ping: pingInBrowser,
 }
 
-/** Handler terminal untuk satu perintah jaringan: coba server dulu, baru cadangan di browser. */
+/** Terminal handler for one network command: try the server first, then the browser fallback. */
 export function networkCommand(cmd: RemoteCommand) {
   return async (args: string[], ctx: CommandContext): Promise<TerminalResult> => {
     const outcome = await runOnServer(cmd, args, ctx)
@@ -555,6 +567,6 @@ export function networkCommand(cmd: RemoteCommand) {
       }
     }
     if (outcome.note) ctx.print([line(outcome.note, "muted")])
-    return fallback(args, ctx)
+    return fallback(args, ctx, cmd)
   }
 }

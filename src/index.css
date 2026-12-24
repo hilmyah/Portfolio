@@ -125,7 +125,7 @@
     @apply bg-background text-foreground;
     font-family: var(--font-sans);
   }
-  /* konten berada di atas vignette mode gelap (body::before) */
+  /* content sits above the dark mode vignette (body::before) */
   #root {
     position: relative;
     z-index: 1;
@@ -154,35 +154,37 @@
   }
 }
 
-/* ---------------------------------------------------------------- animasi dekorasi
-   Aturan untuk semua animasi yang berulang terus:
-   - hanya memakai transform, translate, rotate, scale atau opacity. Properti itu dijalankan
-     compositor browser, jadi main thread tetap kosong walau banyak stiker bergerak. Custom
-     property, filter, height atau background-position di dalam @keyframes memaksa browser
-     menghitung ulang style setiap frame dan membuat halaman terasa berat.
-   - satu iterasi berisi 10 putaran (durasinya juga dikali 10). Di setiap akhir iterasi main
-     thread ikut bangun kalau ada listener animationiteration (React, misalnya, memasang satu di
-     root). Dengan 10 putaran per iterasi kejadian itu 10 kali lebih jarang; gerakannya sama. */
+/* ---------------------------------------------------------------- decorative animations
+   Rules for every animation that repeats endlessly:
+   - use only transform, translate, rotate, scale or opacity. The browser's compositor runs those
+     properties, so the main thread stays free even with many moving stickers. A custom property,
+     filter, height or background-position inside @keyframes forces the browser to recalculate
+     styles every frame and makes the page feel heavy.
+   - one iteration holds 10 cycles (and lasts 10 times as long). At the end of each iteration the
+     main thread wakes up too if there is an animationiteration listener (React, for example, adds
+     one at the root). With 10 cycles per iteration that happens 10 times less often; the movement
+     is the same. */
 
-/* goyang naik-turun untuk stiker kecil (1 putaran 6 detik); --r memberi kemiringan awal */
+/* up and down bob for small stickers (one cycle is 6 seconds); --r sets the starting tilt */
 @keyframes bob {
   0%, 10%, 20%, 30%, 40%, 50%, 60%, 70%, 80%, 90%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); }
   5%, 15%, 25%, 35%, 45%, 55%, 65%, 75%, 85%, 95% { transform: translateY(-4px) rotate(calc(var(--r, 0deg) * -1)); }
 }
 .animate-bob { animation: bob 60s ease-in-out infinite; }
 
-/* geser kiri-kanan (1 putaran 5 detik) */
+/* side to side drift (one cycle is 5 seconds) */
 @keyframes driftX {
   0%, 10%, 20%, 30%, 40%, 50%, 60%, 70%, 80%, 90%, 100% { transform: translateX(0) rotate(var(--r, 0deg)); }
   5%, 15%, 25%, 35%, 45%, 55%, 65%, 75%, 85%, 95% { transform: translateX(8px) rotate(calc(var(--r, 0deg) + 1deg)); }
 }
 .animate-drift { animation: driftX 50s ease-in-out infinite; }
 
-/* Stiker emoji di sekitar foto (Hero.tsx). Posisi, rotasi, skala dan durasi tiap stiker diisi lewat
-   inline style. translate -100% -100% sama dengan posisi versi lama (geser -50% dari class Tailwind
-   ditambah -50% dari transform), jadi layout stiker yang tersimpan tetap di tempat yang sama.
-   Gerakannya memakai properti translate dan rotate (bukan transform) supaya tidak menimpa rotasi dan
-   skala dasarnya. Saat hover, --scale dari class menggantikan --base-scale dari inline style. */
+/* Emoji stickers around the photo (Hero.tsx). Position, rotation, scale and duration of each
+   sticker are set in its inline style. translate -100% -100% equals the position in the old version
+   (-50% from the Tailwind class plus -50% from transform), so saved sticker layouts stay in the
+   same place. The movement uses the translate and rotate properties (not transform), so it does not
+   overwrite the base rotation and scale. On hover, --scale from the class replaces --base-scale
+   from the inline style. */
 .sticker {
   translate: -100% -100%;
   transform: rotate(var(--rot, 0deg)) scale(var(--scale, var(--base-scale, 1)));
@@ -198,11 +200,11 @@
 }
 .animate-drift-sticker { animation: driftSticker 50s ease-in-out infinite; }
 
-/* Ikon tools (About.tsx) yang "bernapas": ikon sedikit bergeser dan bayangannya membesar.
-   Bayangan drop-shadow yang beranimasi tidak bisa dijalankan compositor, jadi dua keadaan
-   bayangannya digambar statis di dua elemen .tool-shadow lalu di-crossfade lewat opacity; hasilnya
-   sama dengan menganimasikan drop-shadow. Posisi dasar ikon ada di inline transform, jadi
-   gerakannya ditambahkan lewat translate dan rotate. --idle-dur (durasi 10 putaran) diisi inline. */
+/* "Breathing" tool icons (About.tsx): the icon shifts a little and its shadow grows. The compositor
+   cannot run an animated drop-shadow, so both states of the shadow are drawn statically in two
+   .tool-shadow elements and crossfaded with opacity; the result looks the same as animating the
+   drop-shadow. The base position of the icon is in its inline transform, so the movement is added
+   through translate and rotate. --idle-dur (the duration of 10 cycles) is set inline. */
 .tool-icon {
   position: relative;
   display: inline-block;
@@ -242,16 +244,16 @@
   5%, 15%, 25%, 35%, 45%, 55%, 65%, 75%, 85%, 95% { opacity: 1; }
 }
 
-/* Sampul album bergoyang saat lagu diputar (MusicPlayer.tsx), 1 putaran 2,2 detik. */
+/* The album cover wobbles while a song is playing (MusicPlayer.tsx), one cycle is 2.2 seconds. */
 @keyframes wobbleSoft {
   0%, 10%, 20%, 30%, 40%, 50%, 60%, 70%, 80%, 90%, 100% { transform: rotate(0deg); }
   5%, 15%, 25%, 35%, 45%, 55%, 65%, 75%, 85%, 95% { transform: rotate(-0.8deg); }
 }
 .animate-wobble-soft { animation: wobbleSoft 22s ease-in-out infinite; }
 
-/* Bar equalizer: batang setinggi 18px di dalam wadah yang memotongnya, lalu batangnya digeser
-   turun. Tinggi yang terlihat (18px dikurangi geserannya) sama persis dengan animasi tinggi 8px ke
-   18px, tapi geseran bisa dijalankan compositor. 1 putaran 0,8 detik; jeda tiap bar diisi inline. */
+/* Equalizer bars: an 18px bar inside a container that clips it, shifted down. The visible height
+   (18px minus the shift) is exactly the same as animating the height from 8px to 18px, but the
+   compositor can run a shift. One cycle is 0.8 seconds; the delay of each bar is set inline. */
 .eq-bar { display: inline-block; width: 4px; height: 18px; border-radius: 2px; overflow: hidden; }
 .eq-bar > span { display: block; height: 100%; border-radius: inherit; background: oklch(0.35 0 0); translate: 0 8px; }
 .eq-bar > .animate-eq { animation: eq 8s ease-in-out infinite; }
@@ -260,10 +262,10 @@
   5%, 15%, 25%, 35%, 45%, 55%, 65%, 75%, 85%, 95% { translate: 0 0; }
 }
 
-/* Garis putus-putus berjalan di bawah judul section. Polanya (periode 20px) digambar di ::after
-   yang 200px lebih lebar dari judul, lalu digeser 200px dalam 12 detik: sama dengan 10 kali
-   geser 20px per 1,2 detik, dan loop-nya mulus karena polanya berulang. clip-path memotong
-   kelebihannya tanpa mengubah layout judul. */
+/* Dashed line moving under the section titles. The pattern (20px period) is drawn in an ::after
+   that is 200px wider than the title and shifted 200px in 12 seconds: the same as ten 20px shifts
+   of 1.2 seconds each, and the loop is seamless because the pattern repeats. clip-path cuts off the
+   excess without changing the layout of the title. */
 .underline-scribble {
   position: relative;
   padding-bottom: 3px;
@@ -287,7 +289,7 @@
   to { translate: 200px 0; }
 }
 
-/* mode gelap: vignette dan tekstur kertas di belakang konten, bayangan kertas lebih tegas */
+/* dark mode: vignette and paper texture behind the content, stronger paper shadows */
 .dark body::before {
   content: "";
   position: fixed;
@@ -310,7 +312,7 @@
 }
 
 /* ---------------------------------------------------------------- scrollbar
-   Sengaja di luar @layer: aturan tanpa layer selalu menang atas utility Tailwind. */
+   Outside @layer on purpose: rules without a layer always win over Tailwind utilities. */
 * {
   scrollbar-width: thin;
   scrollbar-color: oklch(0.6 0 0) oklch(0.95 0 0);
@@ -340,12 +342,12 @@
   filter: brightness(1.05) contrast(1.05);
 }
 *::-webkit-scrollbar-corner { background: transparent; }
-/* Area yang digeser langsung (judul dan artis di music player) tidak menampilkan scrollbar. */
+/* Areas that are moved directly (title and artist in the music player) show no scrollbar. */
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
-/* Scrollbar halaman bergoyang sebentar saat di-scroll; class-nya dipasang App.tsx. Selector di
-   bawah hanya untuk <html>, jadi ganti class tidak menghitung ulang style seluruh halaman. */
+/* The page scrollbar wobbles briefly while scrolling; App.tsx sets the class. The selector below
+   matches only <html>, so changing the class does not recalculate the styles of the whole page. */
 html.is-scrolling::-webkit-scrollbar-thumb {
   animation: wobble 0.35s ease;
 }
@@ -356,7 +358,7 @@ html.is-scrolling::-webkit-scrollbar-thumb {
   100% { transform: rotate(0deg) }
 }
 
-/* ---------------------------------------------------------------- ganti tema: lembaran kertas terbuka dari pojok kanan atas */
+/* ---------------------------------------------------------------- theme switch: sheets of paper open from the top right corner */
 .theme-pageflip { position: fixed; inset: 0; z-index: 70; pointer-events: none; perspective: 1400px; transform: translateZ(0); contain: layout paint; }
 .theme-pageflip .sheet {
   position: absolute; top: 0; right: 0; width: 100vw; height: 100vh;
@@ -377,32 +379,32 @@ html.is-scrolling::-webkit-scrollbar-thumb {
 }
 @media (prefers-reduced-motion: reduce) { .theme-pageflip .sheet { animation-duration: 360ms } }
 
-/* ---------------------------------------------------------------- muncul saat di-scroll (Reveal.tsx) */
+/* ---------------------------------------------------------------- appear on scroll (Reveal.tsx) */
 .reveal {
   opacity: 0;
   transform: translateY(18px) rotate(-0.4deg);
   transition: opacity 600ms ease, transform 700ms cubic-bezier(.2,.7,.2,1);
 }
 .reveal.is-revealed { opacity: 1; transform: none; }
-/* Animasi dekorasi di dalam bagian yang belum muncul baru dimulai setelah bagiannya terlihat.
-   Elemen dengan opacity 0 tidak digambar, dan animasi compositor yang menunggu elemennya
-   digambar membuat browser terus bekerja setiap frame. */
+/* Decorative animations in a section that has not appeared yet start only once the section is
+   visible. Elements with opacity 0 are not painted, and a compositor animation waiting for its
+   element to be painted keeps the browser working on every frame. */
 .reveal:not(.is-revealed) *,
 .reveal:not(.is-revealed) *::before,
 .reveal:not(.is-revealed) *::after { animation-name: none; }
-/* Bagian yang sedang jauh dari layar (data-offscreen, lihat usePauseOffscreen.ts): animasinya diam. */
+/* Sections that are far from the screen (data-offscreen, see usePauseOffscreen.ts): animations are paused. */
 [data-offscreen] *,
 [data-offscreen] *::before,
 [data-offscreen] *::after { animation-play-state: paused !important; }
-/* Selama halaman di-scroll (html.is-scrolling, dari App.tsx) stiker dan ikon dekorasi berhenti
-   sebentar, lalu jalan lagi 250 ms setelah scroll selesai. Animasi yang berjalan dihitung ulang di
-   setiap frame scroll; tanpa jeda ini scroll terasa berat di HP. Piringan hitam dan equalizer tidak
-   ikut berhenti karena menandakan lagu sedang diputar. */
+/* While the page scrolls (html.is-scrolling, from App.tsx), stickers and decorative icons pause and
+   start again 250 ms after scrolling ends. Running animations are recalculated on every scroll
+   frame; without this pause, scrolling feels heavy on phones. The record and the equalizer do not
+   pause, because they show that a song is playing. */
 html.is-scrolling :is(.animate-bob, .animate-drift, .animate-bob-sticker, .animate-drift-sticker, .tool-icon, .tool-shadow),
 html.is-scrolling .underline-scribble::after { animation-play-state: paused !important; }
 
 /* ---------------------------------------------------------------- terminal (TerminalWindow.tsx)
-   Jendela muncul sebagai title bar, lalu isinya terbuka ke bawah. */
+   The window appears as a title bar, then its content opens downward. */
 .terminal-window {
   opacity: 0;
   transform: translateY(26px) scale(.96);
@@ -432,10 +434,10 @@ html.is-scrolling .underline-scribble::after { animation-play-state: paused !imp
   display: inline-block; width: .6em; height: 1.15em; vertical-align: text-bottom;
   background: #fcd34d; animation: terminalBlink 1s steps(1) infinite;
 }
-/* Selama jendela masih tertutup kursornya tidak terlihat; jangan biarkan berkedip di belakang layar. */
+/* The cursor is not visible while the window is still closed; do not let it blink behind the scenes. */
 .terminal-window:not([data-open="true"]) .terminal-cursor { animation: none; }
 @keyframes terminalBlink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
-/* garis scan, vignette dan pendaran fosfor tipis di layar terminal */
+/* scan lines, vignette and a faint phosphor glow on the terminal screen */
 .terminal-crt {
   position: absolute; inset: 0 0 2.5rem 0; z-index: 1; pointer-events: none;
   background:
@@ -445,8 +447,8 @@ html.is-scrolling .underline-scribble::after { animation-play-state: paused !imp
 .terminal-glow { text-shadow: 0 0 7px color-mix(in srgb, currentColor 32%, transparent); }
 
 /* ---------------------------------------------------------------- music player (MusicPlayer.tsx)
-   Bagian seek bar yang sudah diputar memakai gradasi sampul album (src/assets/img/album1.svg), sisanya
-   abu-abu. --p (persentase) diisi inline dari progres lagu. */
+   The played part of the seek bar uses the album cover gradient (src/assets/img/album1.svg), the
+   rest is gray. --p (percentage) is set inline from the progress of the song. */
 .seek-fill {
   --seek-from: #b5c0ff;
   --seek-to: #ffd6e0;
@@ -456,7 +458,7 @@ html.is-scrolling .underline-scribble::after { animation-play-state: paused !imp
 }
 .seek-fill::-moz-range-track { background: transparent; }
 
-/* Piringan hitam yang keluar dari balik sampul dan berputar saat lagu diputar. */
+/* The record that slides out from behind the cover and spins while a song is playing. */
 .vinyl {
   position: absolute; top: 6%; left: 6%; width: 88%; aspect-ratio: 1; border-radius: 9999px; z-index: 0;
   background:
@@ -467,19 +469,19 @@ html.is-scrolling .underline-scribble::after { animation-play-state: paused !imp
   box-shadow: 0 12px 28px -12px rgba(0,0,0,.55);
   translate: 0 0;
   transition: translate 650ms cubic-bezier(.2,.8,.2,1);
-  animation: vinylSpin 26s linear infinite; /* 10 putaran per iterasi, lihat catatan animasi di atas */
+  animation: vinylSpin 26s linear infinite; /* 10 cycles per iteration, see the animation notes above */
   animation-play-state: paused;
 }
 .vinyl[data-playing="true"] { translate: 20% 0; animation-play-state: running; }
-/* Satu kolom (layar kecil): sampul memenuhi kartu, jadi piringan hanya mengintip ke padding kartu. */
+/* Single column (small screens): the cover fills the card, so the record only peeks into the card padding. */
 @media (max-width: 767px) { .vinyl[data-playing="true"] { translate: 11% 0; } }
-/* Tema gelap: tepi tipis supaya piringan hitam tidak hilang di kartu yang gelap. */
+/* Dark theme: a thin edge keeps the record from disappearing on the dark card. */
 .dark .vinyl { box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 12px 28px -12px rgba(0,0,0,.8); }
 @keyframes vinylSpin { to { rotate: 3600deg; } }
 
-/* ---------------------------------------------------------------- hiasan interaksi lain */
+/* ---------------------------------------------------------------- other interaction details */
 
-/* Foto di Hero miring mengikuti kursor dengan kilau tipis (hanya mouse/trackpad). */
+/* The photo in Hero tilts toward the cursor with a faint glare (mouse and trackpad only). */
 .hero-tilt {
   transform: perspective(900px) rotateX(var(--tilt-y, 0deg)) rotateY(var(--tilt-x, 0deg));
   transition: transform 550ms cubic-bezier(.2,.8,.2,1);
@@ -493,7 +495,7 @@ html.is-scrolling .underline-scribble::after { animation-play-state: paused !imp
 }
 .hero-tilt[data-tilting="true"]::after { opacity: 1; }
 
-/* Ikon tools muncul bergantian setelah bagian About terlihat; --i adalah urutan ikon. */
+/* Tool icons appear one after another once the About section is visible; --i is the index of the icon. */
 .reveal .tool-pop { opacity: 0; scale: .5; translate: 0 10px; }
 .reveal.is-revealed .tool-pop {
   opacity: 1; scale: 1; translate: 0 0;
@@ -501,7 +503,7 @@ html.is-scrolling .underline-scribble::after { animation-play-state: paused !imp
   transition-delay: calc(var(--i, 0) * 45ms + 180ms);
 }
 
-/* Garis bawah menu navigasi untuk bagian yang sedang terlihat (scrollspy di Navbar.tsx). */
+/* Underline in the navigation menu for the section in view (scrollspy in Navbar.tsx). */
 .nav-link { position: relative; }
 .nav-link::after {
   content: ""; position: absolute; left: .75rem; right: .75rem; bottom: .3rem; height: 2px; border-radius: 2px;
@@ -510,7 +512,7 @@ html.is-scrolling .underline-scribble::after { animation-play-state: paused !imp
 }
 .nav-link[aria-current="location"]::after { transform: scaleX(1); }
 
-/* Garis bawah link sosial media yang memanjang saat hover (Footer.tsx). */
+/* Underline of the social links that grows on hover (Footer.tsx). */
 .link-grow {
   background: linear-gradient(currentColor, currentColor) left 100% / 0% 1.5px no-repeat;
   padding-bottom: 1px;
@@ -518,9 +520,9 @@ html.is-scrolling .underline-scribble::after { animation-play-state: paused !imp
 }
 a:hover .link-grow, a:focus-visible .link-grow { background-size: 100% 1.5px; }
 
-/* Pengaturan "kurangi animasi" di OS: tidak ada animasi berulang dan semua perubahan langsung terjadi.
-   Transisi dimatikan sepenuhnya (bukan dibuat 0,01 ms): dengan transisi super singkat di semua
-   elemen, setiap scroll memicu ratusan event transisi yang membuat main thread sibuk. */
+/* The "reduce motion" setting of the OS: no repeating animations, and every change happens at once.
+   Transitions are turned off completely (not set to 0.01 ms): with ultra-short transitions on every
+   element, each scroll fires hundreds of transition events that keep the main thread busy. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -532,6 +534,6 @@ a:hover .link-grow, a:focus-visible .link-grow { background-size: 100% 1.5px; }
   .terminal-cursor { opacity: 1; }
   .reveal .tool-pop { opacity: 1; scale: 1; translate: 0 0; }
   .vinyl { animation: none; }
-  /* Bayangan "bernapas" ikon tools hanya ada selama animasinya berjalan. */
+  /* The "breathing" shadow of the tool icons exists only while its animation runs. */
   .tool-shadow { display: none; }
 }

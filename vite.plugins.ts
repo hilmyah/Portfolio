@@ -1,4 +1,4 @@
-// Plugin kecil untuk `vite build` (dipakai di vite.config.ts). Keduanya tidak aktif saat `npm run dev`.
+// Small plugins for `vite build` (used in vite.config.ts). Neither is active during `npm run dev`.
 import { readdirSync, readFileSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { brotliCompressSync, constants } from "node:zlib"
@@ -6,12 +6,12 @@ import type { Plugin } from "vite"
 import { SITE_DOMAIN, SOCIALS } from "./src/site"
 
 const COMPRESSIBLE = /\.(?:html|js|css|svg|json|txt|xml)$/
-const MIN_BYTES = 256 // sama dengan gzip_min_length di nginx: file sekecil ini tidak perlu dikompres
+const MIN_BYTES = 256 // same as gzip_min_length in nginx: files this small do not need compression
 
 /**
- * Setiap file teks di dist/ mendapat salinan .br dengan brotli level 11, yang terlalu lambat untuk
- * dikompres saat request tapi tidak masalah sekali saat build. nginx menyajikannya lewat
- * brotli_static (server/nginx/portfolio.conf).
+ * Every text file in dist/ gets a .br copy with brotli level 11, which is too slow to compress per
+ * request but fine once per build. nginx serves it through brotli_static
+ * (server/nginx/portfolio.conf).
  */
 export function precompress(): Plugin {
   let outDir = ""
@@ -40,9 +40,9 @@ export function precompress(): Plugin {
 }
 
 /**
- * /.well-known/security.txt (RFC 9116): ke mana celah keamanan dilaporkan. Expires wajib ada dan
- * sebaiknya kurang dari setahun, jadi dihitung ulang setiap build: 364 hari dari tengah malam UTC
- * hari build, supaya build ulang di hari yang sama menghasilkan file yang sama.
+ * /.well-known/security.txt (RFC 9116): where to report security holes. Expires is required and
+ * should be less than a year away, so it is recalculated on every build: 364 days from midnight UTC
+ * on the build day, so building again on the same day gives the same file.
  */
 export function securityTxt(): Plugin {
   return {

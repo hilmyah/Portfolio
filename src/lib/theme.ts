@@ -1,19 +1,19 @@
-// Tema terang/gelap. Tampilan yang bergantung pada tema memakai kelas .dark lewat CSS (dark:...),
-// tidak membaca state di sini, supaya HTML hasil prerender sama dengan render pertama di browser.
+// Light/dark theme. Styles that depend on the theme use the .dark class in CSS (dark:...) instead
+// of reading state from here, so the prerendered HTML matches the first render in the browser.
 
 export type Theme = "light" | "dark"
 
 const STORAGE_KEY = "theme"
 
-// Pilihan tersimpan menang; kalau belum pernah memilih, ikut tema OS.
-// public/theme-init.js melakukan hal yang sama sebelum halaman tampil, supaya tidak ada kedipan putih.
+// A saved choice wins; if there is none yet, follow the OS theme.
+// public/theme-init.js does the same before the page is shown, so there is no white flash.
 function readInitialTheme(): Theme {
   if (typeof window === "undefined") return "light"
   try {
     const saved = window.localStorage.getItem(STORAGE_KEY)
     if (saved === "light" || saved === "dark") return saved
   } catch {
-    // localStorage diblokir (mode privat tertentu)
+    // localStorage is blocked (certain private modes)
   }
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
 }
@@ -36,7 +36,7 @@ export function setTheme(theme: Theme) {
   try {
     window.localStorage.setItem(STORAGE_KEY, theme)
   } catch {
-    // tidak bisa disimpan: pilihan hanya berlaku sampai halaman ditutup
+    // cannot be saved: the choice only lasts until the page is closed
   }
 }
 

@@ -1,8 +1,8 @@
 import { clsx, type ClassValue } from "clsx"
 
 /**
- * Menggabungkan class, nilai false/undefined dilewati. Class yang bentrok tidak diselesaikan di sini,
- * jadi jangan memberi dua class untuk properti yang sama (misalnya flex dan hidden sekaligus).
+ * Joins classes and skips false/undefined. Conflicting classes are not resolved here, so do not
+ * pass two classes for the same property (for example flex and hidden together).
  */
 export function cn(...inputs: ClassValue[]) {
   return clsx(inputs)

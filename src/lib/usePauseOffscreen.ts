@@ -1,9 +1,9 @@
 import * as React from "react"
 
 /**
- * Menandai elemen dengan data-offscreen selama berada jauh dari layar. CSS di index.css lalu
- * menghentikan sementara semua animasi di dalamnya, karena animasi yang berjalan tetap dihitung
- * browser di setiap frame (terasa saat scroll) walaupun tidak terlihat.
+ * Marks an element with data-offscreen while it is far from the screen. The CSS in index.css then
+ * pauses every animation inside it, because browsers compute running animations on every frame
+ * (noticeable while scrolling) even when they are not visible.
  */
 export function usePauseOffscreen(ref: React.RefObject<HTMLElement | null>) {
   React.useEffect(() => {

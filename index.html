@@ -7,9 +7,9 @@
     <meta name="description" content="Hilmy Adhyandra Hamzah - Infrastructure and Systems. Linux, self-hosting, networking, automation." />
     <meta name="theme-color" content="#111111" />
     <link rel="canonical" href="https://hilmyah.my.id/" />
-    <!-- Browser modern memakai SVG. Safari sebelum versi 26 belum mendukung favicon SVG, jadi
-         memakai favicon.ico; sizes="32x32" membuat Chrome tetap memilih SVG. apple-touch-icon untuk
-         ikon di layar utama iPhone dan iPad. -->
+    <!-- Modern browsers use the SVG. Safari before version 26 does not support SVG favicons and
+         uses favicon.ico; sizes="32x32" keeps Chrome on the SVG. apple-touch-icon is the home
+         screen icon on iPhone and iPad. -->
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/icons/logo-temp.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.svg" />
@@ -25,12 +25,13 @@
     <meta property="og:image:alt" content="Hilmy Adhyandra Hamzah, Infrastructure and Systems" />
     <meta name="twitter:card" content="summary_large_image" />
 
-    <!-- Saat build, src/prerender.tsx mengisi #root dengan halaman jadi, dan menambahkan di akhir
-         <head> ini preload foto profil serta data terstruktur untuk mesin pencari (JSON-LD), dua-duanya
-         dibuat dari src/data.ts. Atribut prerender menandai script yang mengekspor fungsi prerender. -->
+    <!-- At build time, src/prerender.tsx fills #root with the finished page and appends the
+         profile photo preload and the structured data for search engines (JSON-LD) to this <head>,
+         both generated from src/data.ts. The prerender attribute marks the script that exports the
+         prerender function. -->
     <script src="/theme-init.js"></script>
-    <!-- Tanpa JavaScript, bagian yang biasanya muncul saat di-scroll (.reveal di src/index.css) tetap
-         ditampilkan. "html" menaikkan prioritas aturan ini di atas aturan di file CSS. -->
+    <!-- Without JavaScript, still show the parts that normally appear on scroll (.reveal in
+         src/index.css). The "html" prefix gives this rule priority over the one in the CSS file. -->
     <noscript><style>html .reveal { opacity: 1; transform: none; }</style></noscript>
   </head>
   <body class="antialiased">

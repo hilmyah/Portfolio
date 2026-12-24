@@ -1,30 +1,31 @@
 #!/usr/bin/env bash
-# Deploy portfolio tanpa jeda. Dijalankan sebagai hilmy, bukan root:
+# Zero-downtime portfolio deploy. Run as hilmy, not root:
 #
-#   bash ~/projects/Portfolio/server/deploy.sh            tarik commit terbaru, build, aktifkan
-#   bash ~/projects/Portfolio/server/deploy.sh rollback   kembali ke rilis sebelumnya
-#   bash ~/projects/Portfolio/server/deploy.sh purge      hapus cache Cloudflare semua file bernama tetap
+#   bash ~/projects/Portfolio/server/deploy.sh            pull the latest commit, build, activate
+#   bash ~/projects/Portfolio/server/deploy.sh rollback   go back to the previous release
+#   bash ~/projects/Portfolio/server/deploy.sh purge      purge fixed-name files from Cloudflare
 #
-# Kenapa tidak build langsung ke folder yang disajikan nginx: vite build mengosongkan dist/ dulu,
-# jadi selama build situs menjawab 404, dan file JS lama yang masih dipakai tab pengunjung (chunk
-# terminal) ikut hilang. Di sini dist/ hanya tempat build. Hasilnya disalin ke releases/<waktu>-<commit>,
-# aset hash rilis sebelumnya ikut disalin selama KEEP_ASSET_DAYS hari (untuk tab lama dan HTML lama
-# yang masih di cache Cloudflare), lalu symlink current yang dipakai nginx dipindah dalam satu langkah.
-# Kalau ada perubahan di server/ yang butuh root (nginx, netapi), perintahnya dicetak di akhir.
+# Why not build straight into the folder nginx serves: vite build empties dist/ first, so the site
+# would answer 404 during the build, and old JS files that open tabs still need (the terminal chunk)
+# would be gone. Here dist/ is only the build folder. The result is copied to
+# releases/<time>-<commit>, hashed assets of the previous release are kept for KEEP_ASSET_DAYS days
+# (for open tabs and old HTML still in the Cloudflare cache), and the current symlink that nginx
+# uses is moved in one step.
+# When changes under server/ need root (nginx, netapi), the commands are printed at the end.
 set -euo pipefail
 umask 022
 
 REPO=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 SITE=$(dirname -- "$REPO")/portfolio-releases # nginx: root <SITE>/current;
-ENV_FILE=${PORTFOLIO_DEPLOY_ENV:-$HOME/.config/portfolio-deploy.env} # CF_ZONE_ID dan CF_API_TOKEN
+ENV_FILE=${PORTFOLIO_DEPLOY_ENV:-$HOME/.config/portfolio-deploy.env} # CF_ZONE_ID and CF_API_TOKEN
 SITE_URL=https://hilmyah.my.id
 KEEP_RELEASES=5
 KEEP_ASSET_DAYS=14
 
 log() { printf '==> %s\n' "$*"; }
-warn() { printf 'peringatan: %s\n' "$*" >&2; }
+warn() { printf 'warning: %s\n' "$*" >&2; }
 die() {
-  printf 'gagal: %s\n' "$*" >&2
+  printf 'error: %s\n' "$*" >&2
   exit 1
 }
 
@@ -36,9 +37,9 @@ releases() {
   find "$SITE/releases" -mindepth 1 -maxdepth 1 -type d | sort
 }
 
-# Salin aset hash yang belum berumur KEEP_ASSET_DAYS hari dari rilis $1 ke rilis $2 (yang sudah ada
-# dibiarkan, karena nama yang sama berarti isinya sama). cp -p menjaga waktu file, jadi umurnya
-# dihitung dari build pertama yang membuatnya.
+# Copy hashed assets younger than KEEP_ASSET_DAYS days from release $1 to release $2. Existing files
+# are left alone, since the same name means the same content. cp -p keeps the file time, so the age
+# counts from the build that first created the file.
 keep_assets() {
   local f
   [[ -d "$1/assets" ]] || return 0
@@ -47,15 +48,15 @@ keep_assets() {
   done < <(find "$1/assets" -maxdepth 1 -type f -mtime "-$KEEP_ASSET_DAYS" -print0)
 }
 
-# Pindahkan symlink current ke rilis $1. mv -T memakai rename(), jadi nginx selalu melihat salah satu
-# rilis secara utuh, tidak pernah folder setengah jadi.
+# Point the current symlink at release $1. mv -T uses rename(), so nginx always sees one complete
+# release, never a half-finished folder.
 activate() {
   ln -sfn -- "releases/${1##*/}" "$SITE/current.next"
   mv -Tf -- "$SITE/current.next" "$SITE/current"
 }
 
-# File bernama tetap (di luar assets/) di rilis $2 yang baru atau berubah dibanding rilis $1, ditambah
-# yang sudah tidak ada lagi. Kosong untuk $1 berarti semua file di $2.
+# Fixed-name files (outside assets/) that are new or changed in release $2 compared with release $1,
+# plus those that no longer exist. An empty $1 means every file in $2.
 changed_files() {
   local p
   while IFS= read -r -d '' p; do
@@ -67,12 +68,12 @@ changed_files() {
   done < <(cd -- "$1" && find . -type f ! -path './assets/*' ! -name '*.br' -printf '%P\0')
 }
 
-# Hapus cache Cloudflare untuk file yang berbeda di antara rilis $1 dan $2.
+# Purge the Cloudflare cache for files that differ between releases $1 and $2.
 purge() {
   local files=() paths=() f
   mapfile -t files < <(changed_files "$1" "$2")
   if ((${#files[@]} == 0)); then
-    log "tidak ada file bernama tetap yang berubah, cache Cloudflare dibiarkan"
+    log "no fixed-name files changed, Cloudflare cache left as is"
     return 0
   fi
   for f in "${files[@]}"; do
@@ -80,21 +81,21 @@ purge() {
     [[ "$f" != index.html ]] || paths+=("")
   done
   if [[ ! -r "$ENV_FILE" ]]; then
-    warn "$ENV_FILE belum ada, jadi cache Cloudflare tidak dihapus: ${#paths[@]} URL (termasuk HTML) bisa tampil versi lama sampai cache-nya habis."
+    warn "$ENV_FILE does not exist, so the Cloudflare cache was not purged: ${#paths[@]} URLs (HTML included) may show the old version until the cache expires."
     return 0
   fi
-  [[ "$(stat -c %a -- "$ENV_FILE")" == 600 ]] || warn "$ENV_FILE berisi API token, jalankan: chmod 600 $ENV_FILE"
-  log "hapus cache Cloudflare: ${#paths[@]} URL"
+  [[ "$(stat -c %a -- "$ENV_FILE")" == 600 ]] || warn "$ENV_FILE contains an API token, run: chmod 600 $ENV_FILE"
+  log "URLs to purge from the Cloudflare cache: ${#paths[@]}"
   (
     set -a
     # shellcheck source=/dev/null
     . "$ENV_FILE"
     set +a
     node "$REPO/server/purge-cloudflare.mjs" "$SITE_URL" "${paths[@]}"
-  ) || warn "purge gagal (rilis baru tetap aktif); ulangi dengan: bash $REPO/server/deploy.sh purge"
+  ) || warn "purge failed (the new release stays active); retry with: bash $REPO/server/deploy.sh purge"
 }
 
-# Hapus rilis lama, sisakan KEEP_RELEASES terbaru dan rilis yang sedang aktif.
+# Delete old releases, keeping the newest KEEP_RELEASES and the active one.
 prune() {
   local current all=() d n
   current=$(current_release)
@@ -106,13 +107,13 @@ prune() {
   done
 }
 
-# Perintah root yang dibutuhkan perubahan di server/ sejak commit $1. Kosong: deploy pertama.
+# Root commands needed by changes under server/ since commit $1. Empty: first deploy.
 root_steps() {
   local changed
   if [[ -z "$1" ]]; then
     cat <<EOF
 
-Deploy pertama dengan folder rilis. Sekali saja, sebagai root (su -):
+First deploy with release folders. Once only, as root (su -):
   apt install libnginx-mod-http-brotli-static
   cp $REPO/server/nginx/portfolio.conf /etc/nginx/sites-available/portfolio.conf
   cp $REPO/server/nginx/security-headers.conf /etc/nginx/snippets/portfolio-security-headers.conf
@@ -121,7 +122,7 @@ EOF
     return 0
   fi
   if ! changed=$(git -C "$REPO" diff --name-only "$1" HEAD -- server/ 2>/dev/null); then
-    warn "commit $1 tidak ditemukan, cek sendiri apakah server/ berubah"
+    warn "commit $1 not found, check yourself whether server/ changed"
     return 0
   fi
   [[ -n "$changed" ]] || return 0
@@ -133,11 +134,11 @@ EOF
   fi
   if grep -q '^server/hilmy-netapi.service$' <<<"$changed"; then
     steps+=("cp $REPO/server/hilmy-netapi.service /etc/systemd/system/" "systemctl daemon-reload" "systemctl restart hilmy-netapi")
-  elif grep -q '^server/netapi.mjs$' <<<"$changed"; then
+  elif grep -qE '^server/(netapi\.mjs|resolv\.conf)$' <<<"$changed"; then
     steps+=("systemctl restart hilmy-netapi")
   fi
   ((${#steps[@]})) || return 0
-  printf '\nFile di server/ berubah. Jalankan sebagai root (su -):\n'
+  printf '\nFiles under server/ changed. Run as root (su -):\n'
   printf '  %s\n' "${steps[@]}"
 }
 
@@ -148,10 +149,10 @@ deploy() {
   cd -- "$REPO"
   commit=$(git rev-parse --short=12 HEAD)
 
-  # node_modules hanya dipasang ulang kalau package-lock.json berubah sejak npm ci terakhir yang
-  # berhasil. Penandanya baru ditulis setelah build berhasil: npm bisa keluar dengan kode 0 walau
-  # instalasinya gagal ("Exit handler never called!"), dan dengan cara ini deploy berikutnya
-  # mengulang npm ci, bukan terus gagal di build.
+  # Reinstall node_modules only when package-lock.json changed since the last successful npm ci. The
+  # stamp is written after the build succeeds: npm can exit with code 0 even though the install
+  # failed ("Exit handler never called!"), and this way the next deploy repeats npm ci instead of
+  # failing at the build again.
   stamp="$REPO/node_modules/.deploy-lock-sha256"
   lock_hash=$(sha256sum package-lock.json | cut -d' ' -f1)
   installed=0
@@ -168,11 +169,11 @@ deploy() {
 
   id="$(date +%Y%m%d-%H%M%S)-$commit"
   new="$SITE/releases/$id"
-  [[ ! -e "$new" ]] || die "$new sudah ada, ulangi sedetik lagi"
+  [[ ! -e "$new" ]] || die "$new already exists, try again in a second"
   cp -a -- "$REPO/dist" "$new"
   [[ -z "$current" ]] || keep_assets "$current" "$new"
   activate "$new"
-  log "aktif: $id"
+  log "active: $id"
 
   purge "$current" "$new"
   prune
@@ -182,25 +183,25 @@ deploy() {
 rollback() {
   local current all=() i target
   current=$(current_release)
-  [[ -n "$current" ]] || die "belum ada rilis yang aktif"
+  [[ -n "$current" ]] || die "there is no active release yet"
   mapfile -t all < <(releases)
   for ((i = ${#all[@]} - 1; i > 0; i--)); do
     [[ "${all[i]}" != "$current" ]] || break
   done
-  ((i > 0)) || die "tidak ada rilis yang lebih lama dari ${current##*/}"
+  ((i > 0)) || die "no release is older than ${current##*/}"
   target=${all[i - 1]}
-  # Tab yang sudah memuat versi yang dibatalkan tetap bisa memuat chunk-nya.
+  # Tabs that already loaded the rolled-back version can still load its chunks.
   keep_assets "$current" "$target"
   activate "$target"
-  log "aktif: ${target##*/} (rollback dari ${current##*/})"
+  log "active: ${target##*/} (rolled back from ${current##*/})"
   purge "$current" "$target"
 }
 
 main() {
-  [[ $EUID -ne 0 ]] || die "jalankan sebagai hilmy, bukan root"
+  [[ $EUID -ne 0 ]] || die "run this as hilmy, not root"
   case "${1:-}" in
     "")
-      # Tarik dulu, lalu jalankan versi skrip ini yang baru saja ditarik.
+      # Pull first, then run the version of this script that was just pulled.
       git -C "$REPO" pull --ff-only
       exec bash "$REPO/server/deploy.sh" --pulled
       ;;
@@ -210,19 +211,19 @@ main() {
 
   mkdir -p -- "$SITE/releases"
   exec 9>"$SITE/.deploy.lock"
-  flock -n 9 || die "deploy lain sedang berjalan"
+  flock -n 9 || die "another deploy is running"
   case "$1" in
     --pulled) deploy ;;
     rollback) rollback ;;
     purge)
       local current
       current=$(current_release)
-      [[ -n "$current" ]] || die "belum ada rilis yang aktif"
+      [[ -n "$current" ]] || die "there is no active release yet"
       purge "" "$current"
       ;;
   esac
 }
 
-# Satu baris: bash sudah membaca exit sebelum main berjalan, jadi skrip yang berubah di disk (git pull)
-# tidak ikut terbaca di tengah jalan.
+# One line on purpose: bash has already read exit before main runs, so a script that changes on disk
+# (git pull) is not read halfway through.
 main "$@"; exit $?

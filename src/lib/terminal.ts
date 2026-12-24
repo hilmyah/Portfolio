@@ -1,10 +1,10 @@
-// Mesin terminal: daftar perintah, pipe ke filter, dan tab completion. Tampilan ada di
-// components/TerminalWindow.tsx; file ini tidak menyentuh DOM kecuali matchMedia.
+// The terminal engine: the list of commands, pipes into filters, and tab completion. The UI is in
+// components/TerminalWindow.tsx; this file does not touch the DOM except for matchMedia.
 import { PROFILE, SITE_DOMAIN, TERMINAL_COMMANDS } from "@/data"
 import type { CommandGroup } from "@/data"
 import { REMOTE_COMMANDS, myip, networkCommand } from "@/lib/netCommands"
 import { applyFilter, isFilter, parsePipeline } from "@/lib/pipeline"
-// bait: jawaban "nice try" untuk input bergaya serangan (lihat src/lib/baits.ts)
+// bait: "nice try" answers to attack-style input (see src/lib/baits.ts)
 import { baitForCommand, baitForNetworkTarget, baitForPayload, niceTry } from "@/lib/baits"
 import { getTheme, setTheme } from "@/lib/theme"
 import type { Theme } from "@/lib/theme"
@@ -22,7 +22,7 @@ export type TerminalResult = {
   clear?: boolean
 }
 
-/** Diberikan ke setiap perintah. Perintah yang lama berjalan mencetak progres dan berhenti saat signal di-abort. */
+/** Passed to every command. Long-running commands print progress and stop when signal is aborted. */
 export type CommandContext = {
   print: (lines: TerminalLine[]) => void
   signal: AbortSignal
@@ -55,7 +55,7 @@ const handlers: Record<string, Handler> = {
       if (entry.examples?.length) out.push(blank(), line("examples:", "muted"), ...entry.examples.map((e) => line(`  ${e}`)))
       return { lines: out }
     }
-    // Di layar sempit nama grup diberi baris sendiri supaya daftar perintahnya tidak terpotong di tengah.
+    // On narrow screens the group name gets its own line, so the list of commands is not cut in the middle.
     const narrow = window.matchMedia("(max-width: 640px)").matches
     return {
       lines: [
@@ -90,7 +90,7 @@ function dispatch(argv: string[], ctx: CommandContext): TerminalResult | Promise
   const [rawName, ...args] = argv
   const name = rawName.toLowerCase()
   const handler = Object.prototype.hasOwnProperty.call(handlers, name) ? handlers[name] : undefined
-  // bait: langkah pertama yang klasik (sudo, rm -rf, nmap, IP privat) dijawab "nice try"
+  // bait: the classic first steps (sudo, rm -rf, nmap, private IPs) are answered with "nice try"
   const bait = handler ? (isRemote(name) ? baitForNetworkTarget(args) : null) : baitForCommand(rawName, args)
   if (bait) return { lines: bait }
   if (!handler) {
@@ -113,13 +113,13 @@ export function runCommand(input: string, ctx: CommandContext): TerminalResult |
   if (filters.length === 0) return dispatch(command, ctx)
 
   const unknown = filters.find((stage) => !isFilter(stage[0].toLowerCase()))
-  const pipedBait = unknown && baitForCommand(unknown[0], unknown.slice(1)) // bait: "... | sh" dan sejenisnya
+  const pipedBait = unknown && baitForCommand(unknown[0], unknown.slice(1)) // bait: "... | sh" and the like
   if (pipedBait) return { lines: pipedBait }
   if (unknown) {
     return { lines: [line(`${unknown[0]}: not available after a pipe (use grep, head, tail, sort, uniq or wc)`, "error")] }
   }
 
-  // Dengan filter, output perintah dikumpulkan dulu dan baru ditampilkan setelah filter terakhir.
+  // With filters, the output of the command is collected first and shown only after the last filter.
   const collected: TerminalLine[] = []
   const finish = (result: TerminalResult): TerminalResult => {
     let lines = [...collected, ...result.lines]

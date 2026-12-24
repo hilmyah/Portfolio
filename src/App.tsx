@@ -9,8 +9,8 @@ import { ScrollTop } from "@/components/ScrollTop"
 import { Terminal } from "@/components/Terminal"
 
 /**
- * html.is-scrolling selama halaman di-scroll dan 250 ms sesudahnya. Dipakai index.css untuk
- * menggoyang scrollbar dan menghentikan sementara animasi dekorasi selama scroll.
+ * Sets html.is-scrolling while the page scrolls and for 250 ms afterwards. index.css uses it to
+ * wobble the scrollbar and to pause the decorative animations while scrolling.
  */
 function useScrollingClass() {
   React.useEffect(() => {

@@ -1,13 +1,13 @@
-// Semua isi portfolio ada di file ini: profil, lagu, tools, project, sosial media dan daftar
-// perintah terminal. Komponen dan terminal hanya membaca dari sini.
+// All portfolio content is in this file: profile, songs, tools, projects, social links and the list
+// of terminal commands. Components and the terminal only read from here.
 //
-// Gambar ada di src/assets/ dan di-import di bawah; saat build namanya diberi hash, jadi browser
-// boleh menyimpannya setahun. Ganti gambar cukup dengan menimpa filenya. Ikon tools ada di
-// src/assets/tools/ dan di TOOLS cukup ditulis nama filenya.
+// Images are in src/assets/ and imported below; the build adds a hash to their names, so browsers
+// may keep them for a year. To change an image, just overwrite its file. Tool icons are in
+// src/assets/tools/, and TOOLS only needs their file names.
 //
-// Domain dan sosial media ada di src/site.ts (juga dibaca saat build). Data terstruktur untuk mesin
-// pencari dibuat otomatis dari file ini saat build (src/prerender.tsx). Ringkasan untuk AI di
-// public/llms.txt masih ditulis manual: samakan kalau profil atau project berubah.
+// Domain and social links are in src/site.ts (also read at build time). The structured data for
+// search engines is generated from this file at build time (src/prerender.tsx). The summary for AI
+// in public/llms.txt is still written by hand: update it when the profile or the projects change.
 import albumArt from "@/assets/img/album1.svg"
 import proj1 from "@/assets/img/proj1.svg"
 import proj2 from "@/assets/img/proj2.svg"
@@ -20,7 +20,7 @@ export type { Social } from "@/site"
 
 export type Profile = {
   name: string
-  /** Nama pengguna yang dipakai di banyak akun (GitHub, LinkedIn). */
+  /** User name used on several accounts (GitHub, LinkedIn). */
   handle: string
   role: string
   tagline: string
@@ -33,11 +33,11 @@ export type Song = {
   artist: string
   src: string
   albumArt: string
-  /** Kosong: music player menampilkan kutipan bawaan. */
+  /** Empty: the music player shows its default quote. */
   lyric?: string
 }
 
-/** icon: nama file di src/assets/tools/ tanpa .svg. */
+/** icon: file name in src/assets/tools/ without .svg. */
 export type Tool = { name: string; icon: string }
 
 export type Project = {
@@ -177,7 +177,7 @@ export const PROJECTS: Project[] = [
   },
 ]
 
-// Prompt terminal (visitor@hilmyah:~$), juga dipakai pesan 404 di halaman utama.
+// Terminal prompt (visitor@hilmyah:~$), also used by the 404 message on the main page.
 export const PROMPT_USER = "visitor"
 export const PROMPT_HOST = "hilmyah"
 
@@ -187,6 +187,7 @@ export const TERMINAL_COMMANDS: TerminalCommand[] = [
   { command: "nslookup", group: "network", description: "Query DNS records", usage: "nslookup [-type=TYPE] <name|ip> [server]", examples: ["nslookup -type=MX hilmyah.my.id"] },
   { command: "host", group: "network", description: "Query DNS records", usage: "host [-t TYPE] <name|ip> [server]", examples: ["host -t NS hilmyah.my.id"] },
   { command: "whois", group: "network", description: "Look up domain or IP registration", usage: "whois [-h server] <domain|ip>", examples: ['whois hilmyah.my.id | grep -i "name server"'] },
+  { command: "rdap", group: "network", description: "Look up domain, IP or AS number registration", usage: "rdap [--json] <domain|ip|asn>", examples: ["rdap hilmyah.my.id", "rdap --json AS13335"] },
   { command: "traceroute", group: "network", description: "Trace the route to a host", usage: "traceroute [-m hops] [-4|-6] <host>", examples: ["traceroute -m 15 1.1.1.1"] },
   { command: "myip", group: "network", description: "Show your public IP" },
 

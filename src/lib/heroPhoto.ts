@@ -1,15 +1,14 @@
 import * as React from "react"
 
-// Foto profil adalah elemen terbesar di layar pertama. Di koneksi lambat, 23 ikon tools yang
-// diunduh bersamaan membuat foto tampil lebih lambat, jadi ikon menunggu foto selesai dulu
-// (About.tsx memakai useHeroPhotoLoaded()). Kalau foto tidak kunjung selesai, tunggu paling lama
-// MAX_WAIT_MS.
+// The profile photo is the largest element on the first screen. On slow connections, loading all
+// the tool icons at the same time delays it, so the icons wait until the photo is done (About.tsx
+// uses useHeroPhotoLoaded()). If the photo never finishes, they wait no longer than MAX_WAIT_MS.
 const MAX_WAIT_MS = 4000
 
 let loaded = false
 const listeners = new Set<() => void>()
 
-/** Melepas ikon sekarang juga. */
+/** Releases the icons right now. */
 export function releaseAfterHeroPhoto() {
   if (loaded) return
   loaded = true
@@ -17,8 +16,8 @@ export function releaseAfterHeroPhoto() {
 }
 
 /**
- * Dipanggil saat foto selesai diunduh setelah halaman tampil (koneksi lambat). Ikon baru dilepas
- * setelah foto benar-benar tergambar (selesai di-decode, lalu dua frame).
+ * Called when the photo finishes loading after the page is shown (slow connection). The icons are
+ * released only once the photo has really been painted (decoded, then two frames).
  */
 export function heroPhotoLoaded(photo: HTMLImageElement) {
   const afterPaint = () => requestAnimationFrame(() => requestAnimationFrame(releaseAfterHeroPhoto))

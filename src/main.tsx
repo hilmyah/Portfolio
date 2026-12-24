@@ -9,25 +9,25 @@ const app = (
   </StrictMode>
 )
 
-// File ini juga dijalankan di Node saat build (lihat prerender di bawah), jadi bagian browser dijaga.
+// This file also runs in Node during the build (see prerender below), so the browser part is guarded.
 if (typeof window !== "undefined") {
-  // bait: pesan untuk yang membuka console browser sambil mencari celah.
+  // bait: a message for people who open the browser console to look for holes.
   console.log(
     "%cNice try.%c\nhttps://github.com/hilmyah/Portfolio",
     "font: 700 20px ui-monospace, monospace; color: #f5c542",
     "font: 13px ui-monospace, monospace",
   )
 
-  // Hasil build: #root sudah berisi halaman, cukup disambungkan ke event (hydrate).
-  // `npm run dev`: #root masih kosong, halaman dirender dari awal.
+  // Built site: #root already contains the page and only needs its events attached (hydrate).
+  // `npm run dev`: #root is still empty, so the page is rendered from scratch.
   const root = document.getElementById("root")!
   if (root.firstElementChild) hydrateRoot(root, app)
   else createRoot(root).render(app)
 }
 
 /**
- * Dipanggil sekali saat `vite build` untuk mengisi index.html (lihat src/prerender.tsx), tidak
- * pernah di browser. Kodenya di-import di sini supaya tidak ikut terunduh pengunjung.
+ * Called once during `vite build` to fill index.html (see src/prerender.tsx), never in the browser.
+ * The code is imported here so visitors do not download it.
  */
 export async function prerender() {
   const { default: prerenderPage } = await import("./prerender")

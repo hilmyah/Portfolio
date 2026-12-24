@@ -11,10 +11,11 @@ and stream their output back, so they behave like they do in a normal terminal.
 | `host` | system `host` | `-t TYPE`, `-a`, `-v`, `-4`, `-6`, optional server |
 | `traceroute` | system `traceroute` | `-m hops` (1 to 30), `-4`, `-6` |
 | `whois` | built in (TCP 43, follows IANA, registry and registrar referrals) | `-h server` |
+| `rdap` | system `rdap` (OpenRDAP client), for a domain, IP address or AS number | `--json` |
 
 Pipes (`| grep`, `head`, `tail`, `sort`, `uniq`, `wc`) are handled by the terminal in the browser, not here.
 
-The API is optional. Without it, `dig`, `whois` and `ping` fall back to browser-based lookups with fewer
+The API is optional. Without it, `dig`, `whois`, `rdap` and `ping` fall back to browser-based lookups with fewer
 options, and `nslookup`, `host` and `traceroute` report that the backend is not reachable.
 
 ## What it is not
@@ -28,6 +29,9 @@ It is not a shell. Only the commands and flags above are accepted, and nothing p
   private addresses get the same answer.
 - Tools are never given options that make them choose further hosts on their own. That is why `dig +trace`
   is not offered: it would query whatever name servers a domain owner lists, private addresses included.
+- `rdap` is the exception: it finds the registry's server itself, in IANA's list. The API passes a fixed
+  query type and no server option, so a visitor cannot point it at a host of their choice. The unit
+  mounts `server/resolv.conf` over `/etc/resolv.conf` for this service, so `rdap` uses public resolvers.
 - The systemd unit repeats the address rule in the kernel (`IPAddressDeny=`), so even a bug in the filter
   cannot reach private ranges, and it hides the home directory except this folder.
 - DNS tools query `1.1.1.1` unless the visitor names another public resolver.
@@ -42,7 +46,7 @@ It is not a shell. Only the commands and flags above are accepted, and nothing p
 ## Install (Debian, systemd, nginx)
 
 ```bash
-apt install bind9-dnsutils bind9-host traceroute iputils-ping
+apt install bind9-dnsutils bind9-host traceroute iputils-ping rdap
 cp /home/hilmy/projects/Portfolio/server/hilmy-netapi.service /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable --now hilmy-netapi
@@ -76,7 +80,11 @@ After pulling changes to `netapi.mjs`, run `systemctl restart hilmy-netapi`.
 
 ## Troubleshooting
 
-- `ping: not installed on the server` (or `dig`, `traceroute`): install the package listed above.
+- `ping: not installed on the server` (or `dig`, `traceroute`, `rdap`): install the package listed above.
+- `rdap` works over SSH but the site shows `lookup data.iana.org on 192.168.1.1:53: ... operation not
+  permitted`: the service is using the router's resolver, which the unit blocks. Copy
+  `hilmy-netapi.service` again as in Install, then `systemctl daemon-reload` and
+  `systemctl restart hilmy-netapi`.
 - `ping` prints nothing useful or exits with a permission error: check that user `hilmy` may send ICMP with
   `su - hilmy -c "ping -c 1 1.1.1.1"` and `sysctl net.ipv4.ping_group_range`.
 - The service does not start: `journalctl -u hilmy-netapi -n 20 --no-pager`.
