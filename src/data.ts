@@ -108,10 +108,10 @@ export const TOOLS: Tool[] = [
   { name: "MongoDB", icon: "mongo" },
   { name: "Apache", icon: "apache" },
   { name: "Nginx", icon: "nginx" },
-  { name: "KDE", icon: "kde" },
   { name: "VirtualBox", icon: "virtualbox" },
   { name: "VMware", icon: "vmware" },
   { name: "Mikrotik", icon: "mikrotik" },
+  { name: "Plesk", icon: "plesk" },
   { name: "Cloudflare", icon: "cloudflare" },
 ]
 
