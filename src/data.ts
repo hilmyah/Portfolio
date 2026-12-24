@@ -182,13 +182,13 @@ export const PROMPT_USER = "visitor"
 export const PROMPT_HOST = "hilmyah"
 
 export const TERMINAL_COMMANDS: TerminalCommand[] = [
-  { command: "ping", group: "network", description: "Ping a host", usage: "ping [-c count] [-4|-6] <host>", examples: ["ping -c 3 github.com"] },
-  { command: "dig", group: "network", description: "Query DNS records", usage: "dig [@server] [-x ip] [-t type] <name> [type] [+options]", examples: ["dig hilmyah.my.id MX", "dig -x 1.1.1.1 @8.8.8.8 +short"] },
-  { command: "nslookup", group: "network", description: "Query DNS records", usage: "nslookup [-type=TYPE] <name|ip> [server]", examples: ["nslookup -type=MX hilmyah.my.id"] },
-  { command: "host", group: "network", description: "Query DNS records", usage: "host [-t TYPE] <name|ip> [server]", examples: ["host -t NS hilmyah.my.id"] },
-  { command: "whois", group: "network", description: "Look up domain or IP registration", usage: "whois [-h server] <domain|ip>", examples: ['whois hilmyah.my.id | grep -i "name server"'] },
-  { command: "rdap", group: "network", description: "Look up domain, IP or AS number registration", usage: "rdap [--json] <domain|ip|asn>", examples: ["rdap hilmyah.my.id", "rdap --json AS13335"] },
-  { command: "traceroute", group: "network", description: "Trace the route to a host", usage: "traceroute [-m hops] [-4|-6] <host>", examples: ["traceroute -m 15 1.1.1.1"] },
+  { command: "ping", group: "network", description: "Ping a host", usage: "ping [options] <host>", examples: ["ping -c 3 github.com", "ping -M do -s 1472 1.1.1.1", "ping -h"] },
+  { command: "dig", group: "network", description: "Query DNS records", usage: "dig [@server] [options] <name> [type] [+options]", examples: ["dig hilmyah.my.id MX +short", "dig -x 1.1.1.1 @8.8.8.8", "dig +trace hilmyah.my.id", "dig -h"] },
+  { command: "nslookup", group: "network", description: "Query DNS records", usage: "nslookup [-option[=value]] <name|ip> [server]", examples: ["nslookup -type=MX hilmyah.my.id", "nslookup -debug hilmyah.my.id 8.8.8.8"] },
+  { command: "host", group: "network", description: "Query DNS records", usage: "host [options] <name|ip> [server]", examples: ["host -t NS hilmyah.my.id", "host -C hilmyah.my.id", "host"] },
+  { command: "whois", group: "network", description: "Look up domain or IP registration", usage: "whois [-h server] [-H] [--verbose] [--no-recursion] <domain|ip|asn>", examples: ['whois hilmyah.my.id | grep -i "name server"', "whois -h whois.radb.net AS13335"] },
+  { command: "rdap", group: "network", description: "Look up domain, IP or AS number registration", usage: "rdap [options] <domain|ip|asn>", examples: ["rdap -w hilmyah.my.id", "rdap --json AS13335", "rdap -h"] },
+  { command: "traceroute", group: "network", description: "Trace the route to a host", usage: "traceroute [options] <host> [packet length]", examples: ["traceroute -m 15 1.1.1.1", "traceroute -I -A github.com", "traceroute --help"] },
   { command: "myip", group: "network", description: "Show your public IP" },
 
   { command: "help", group: "shell", description: "List commands, or explain one", usage: "help [command]", examples: ["help dig"] },

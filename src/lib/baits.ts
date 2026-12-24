@@ -45,7 +45,8 @@ export function baitForPayload(input: string): TerminalLine[] | null {
   return PAYLOADS.some((pattern) => pattern.test(input)) ? niceTry() : null
 }
 
-const PRIVATE_V4 = /^(127\.|10\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/
+// Four numbers are required, so a value such as "-i 0.5" is not taken for an address.
+const PRIVATE_V4 = /^(?=\d+\.\d+\.\d+\.\d+)(127\.|10\.|0\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)/
 
 /** Network commands aimed at the server's own network (SSRF style). The server refuses them too. */
 export function baitForNetworkTarget(args: string[]): TerminalLine[] | null {

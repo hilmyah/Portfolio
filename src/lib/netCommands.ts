@@ -37,6 +37,14 @@ function cleanHost(raw: string): string {
     .replace(/\.$/, "")
 }
 
+// Options followed by a value, so a browser fallback does not take the value for the target.
+const WITH_VALUE = {
+  dig: /^-[cpy]$/,
+  ping: /^-[eFilMpQsStTwW]$/,
+  rdap: /^(-[fstT]|--(fetch|server|type|timeout|exp|bs-ttl))$/,
+  whois: /^(-[hpgiqstTv]|--host|--port)$/,
+}
+
 const isIp = (host: string) => IPV4_RE.test(host) || (host.includes(":") && IPV6_RE.test(host))
 const isAbort = (error: unknown) => error instanceof DOMException && error.name === "AbortError"
 const interrupted = (): TerminalResult => ({ lines: [line("^C", "muted")] })
@@ -212,7 +220,10 @@ async function digInBrowser(args: string[], ctx: CommandContext): Promise<Termin
       name = `${ip.split(".").reverse().join(".")}.in-addr.arpa`
       type = "PTR"
     } else if (a === "-t") type = (args[++i] ?? "").toUpperCase()
-    else if (a.toLowerCase() === "+short") short = true
+    else if (WITH_VALUE.dig.test(a)) {
+      i++
+      ignored = true
+    } else if (a.toLowerCase() === "+short") short = true
     else if (a.startsWith("@") || a.startsWith("+") || a.startsWith("-")) ignored = true
     else if (!type && Object.prototype.hasOwnProperty.call(RECORD_TYPES, a.toUpperCase())) type = a.toUpperCase()
     else if (!name) name = cleanHost(a)
@@ -348,10 +359,10 @@ function describeNetwork(data: RdapObject): TerminalLine[] {
   ]
 }
 
-async function registryInBrowser(args: string[], ctx: CommandContext, cmd: RemoteCommand): Promise<TerminalResult> {
+async function registryInBrowser(args: string[], ctx: CommandContext, cmd: "whois" | "rdap"): Promise<TerminalResult> {
   const positional: string[] = []
   for (let i = 0; i < args.length; i++) {
-    if (args[i] === "-h") i++
+    if (WITH_VALUE[cmd].test(args[i])) i++
     else if (!args[i].startsWith("-")) positional.push(args[i])
   }
   const target = positional[0] ? cleanHost(positional[0]) : ""
@@ -421,6 +432,7 @@ async function pingInBrowser(args: string[], ctx: CommandContext): Promise<Termi
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "-c") count = Number(args[++i])
     else if (/^-c\d+$/.test(args[i])) count = Number(args[i].slice(2))
+    else if (WITH_VALUE.ping.test(args[i])) i++
     else if (!args[i].startsWith("-")) rest.push(args[i])
   }
   const host = rest[0] ? cleanHost(rest[0]) : ""
@@ -545,10 +557,10 @@ export async function myip(args: string[], ctx: CommandContext): Promise<Termina
 
 // ---------------------------------------------------------------- entry point
 
-const BROWSER_FALLBACKS: Partial<Record<RemoteCommand, (args: string[], ctx: CommandContext, cmd: RemoteCommand) => Promise<TerminalResult>>> = {
+const BROWSER_FALLBACKS: Partial<Record<RemoteCommand, (args: string[], ctx: CommandContext) => Promise<TerminalResult>>> = {
   dig: digInBrowser,
-  whois: registryInBrowser,
-  rdap: registryInBrowser,
+  whois: (args, ctx) => registryInBrowser(args, ctx, "whois"),
+  rdap: (args, ctx) => registryInBrowser(args, ctx, "rdap"),
   ping: pingInBrowser,
 }
 
@@ -567,6 +579,6 @@ export function networkCommand(cmd: RemoteCommand) {
       }
     }
     if (outcome.note) ctx.print([line(outcome.note, "muted")])
-    return fallback(args, ctx, cmd)
+    return fallback(args, ctx)
   }
 }

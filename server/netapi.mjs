@@ -8,22 +8,24 @@
 // No dependencies; needs Node 18+. Listens on localhost only; nginx forwards /api/ here.
 //
 // This is not a shell. The callers are anonymous visitors, so:
-//   - only the commands and flags below are accepted; nothing goes through a shell
-//   - every host a tool will contact is resolved here first (through public resolvers, not the
-//     LAN's), and private, loopback, link-local, CGNAT and multicast addresses are refused, so the
-//     LAN cannot be probed; tools never get an option that lets them pick other hosts themselves
-//     (no dig +trace)
-//   - rdap is the one exception: it finds its server itself, but only in IANA's list of registries,
-//     and the systemd unit keeps private addresses out of its reach
+//   - only the commands and options below are accepted; nothing goes through a shell
+//   - every host a visitor names is resolved here first (through public resolvers, not the LAN's),
+//     and private, loopback, link-local, CGNAT and multicast addresses are refused, so the LAN
+//     cannot be probed
+//   - rdap finds its server itself, but only in IANA's list of registries; dig +trace, dig +nssearch
+//     and host -C follow name servers chosen by the domain owner, so they only run while the
+//     address rule of the systemd unit is active
 //   - only JSON requests from the site itself are accepted, so other websites cannot make their
 //     visitors' browsers run commands
 //   - DNS tools use a public resolver unless the visitor names another public one
-//   - private addresses in traceroute output are masked
+//   - private addresses in ping and traceroute output are masked
 //   - every command has a time limit and an output size limit; requests are limited per minute
 import { spawn } from "node:child_process"
+import { createSocket } from "node:dgram"
 import { Resolver } from "node:dns/promises"
 import { createServer } from "node:http"
 import { connect, isIP } from "node:net"
+import { networkInterfaces } from "node:os"
 
 const PORT = Number(process.env.NETAPI_PORT ?? 8787)
 const HOST = process.env.NETAPI_HOST ?? "127.0.0.1"
@@ -89,8 +91,13 @@ function expandV6(ip) {
   return groups.map((g) => parseInt(g || "0", 16))
 }
 
+/** /64 networks of the server itself: public IPv6 addresses, but the devices in them are the LAN. */
+const ownNetworks = () =>
+  Object.values(networkInterfaces()).flat().filter((a) => a.family === "IPv6").map((a) => expandV6(a.address).slice(0, 4).join())
+
 function isBlockedV6(ip) {
   const g = expandV6(ip)
+  if (ownNetworks().includes(g.slice(0, 4).join())) return true
   const v4 = (hi, lo) => `${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`
   if (g.slice(0, 6).every((x) => x === 0)) return true // ::, ::1 and IPv4-compatible ::a.b.c.d
   if (g.slice(0, 5).every((x) => x === 0) && g[5] === 0xffff) return true // IPv4-mapped ::ffff:a.b.c.d
@@ -113,8 +120,9 @@ function isBlockedAddress(ip) {
 }
 
 const HOSTNAME_RE = /^(?=.{1,253}$)([a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?\.)+[a-z0-9-]{2,63}$/
-// DNS questions may be a single label ("com") or the root (".").
-const DNS_NAME_RE = /^(?=.{1,253}$)(\.|([a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?\.)*[a-z0-9_]([a-z0-9_-]{0,61}[a-z0-9_])?\.?)$/
+// A DNS name, type or class. The tool itself reports what is not legal; this only keeps out anything
+// it could take for an option.
+const DNS_WORD_RE = /^[\w*.][\w*./=-]{0,252}$/
 
 function cleanHost(raw) {
   return String(raw ?? "")
@@ -158,9 +166,8 @@ async function publicTarget(raw, wantFamily = 0) {
 }
 
 function dnsName(raw) {
-  const name = String(raw).trim().toLowerCase()
-  if (!DNS_NAME_RE.test(name)) throw new UserError(`'${String(raw).slice(0, 80)}' is not a valid domain name`)
-  return name
+  if (!DNS_WORD_RE.test(raw)) throw new UserError(`'${raw.slice(0, 80)}' is not a valid domain name`)
+  return raw
 }
 
 function publicIpLiteral(raw) {
@@ -170,165 +177,264 @@ function publicIpLiteral(raw) {
   return ip
 }
 
-function intOption(value, name, min, max) {
-  const n = Number(value)
-  if (!Number.isInteger(n) || n < min || n > max) throw new UserError(`${name} must be between ${min} and ${max}`)
-  return n
-}
-
 /** The "# host resolves to address" line that starts the output when the target was given as a name. */
 const resolvedBanner = (target) => (target.host === target.address ? "" : `# ${target.host} resolves to ${target.address}\n`)
 
+// ---------------------------------------------------------------- options
+// Each table lists the options a visitor may use: null for one without a value, otherwise a function
+// that checks the value. Everything else is refused. Left out on purpose are options that read or
+// write files (dig -f -k, rdap -C -K -P --cache-dir), choose an interface, source or route (ping -I,
+// traceroute -g -i -s), flood or broadcast (ping -f -b), or could test arbitrary ports
+// (traceroute -T -M, and -p of the DNS tools outside the DNS ports).
+
+const options = (names, check = null) => Object.fromEntries(names.split(" ").map((name) => [name, check]))
+
+const number = (min, max) => (value, name) => {
+  if (!/^\d+(\.\d+)?$/.test(value) || value < min || value > max) throw new UserError(`${name} must be a number from ${min} to ${max}`)
+  return value
+}
+const oneOf = (...allowed) => (value, name) => {
+  if (!allowed.includes(value)) throw new UserError(`${name} must be ${allowed.join(" or ")}`)
+  return value
+}
+const text = (value, name) => {
+  if (!/^[\w*./][\w*.,:=+/-]{0,199}$/.test(value)) throw new UserError(`'${value.slice(0, 80)}' is not a valid value for ${name}`)
+  return value
+}
+const dnsPort = oneOf("53", "443", "853")
+
+const PING = {
+  ...options("-3 -4 -6 -a -A -B -C -d -D -h -H -L -n -O -q -R -U -v -V"),
+  ...options("-F -p -Q", text),
+  "-c": number(1, 20),
+  "-e": number(0, 65535),
+  "-i": number(0.2, 10),
+  "-l": number(1, 3),
+  "-M": oneOf("do", "dont", "want", "probe"),
+  "-s": number(0, 8972),
+  "-S": number(1, 1048576),
+  "-t": number(1, 255),
+  "-T": oneOf("tsonly", "tsandaddr"),
+  "-w": number(1, 30),
+  "-W": number(0, 10),
+}
+const TRACEROUTE = {
+  ...options("-4 -6 -A -e -F -I -n -U -UL -V"),
+  ...options("--as-path-lookups --back --dont-fragment --extensions --help --icmp --mtu --udp --version"),
+  ...options("-f --first -m --max-hops", number(1, 30)),
+  ...options("-l --flowlabel -w --wait", text),
+  ...options("-N --sim-queries", number(1, 16)),
+  ...options("-p --port --sport", number(1, 65535)),
+  ...options("-q --queries", number(1, 5)),
+  ...options("-t --tos", number(0, 255)),
+  ...options("-z --sendwait", number(0, 1000)),
+}
+const DIG = { ...options("-4 -6 -h -r -u -v"), ...options("-c -t -y", text), "-p": dnsPort, "-q": dnsName, "-x": publicIpLiteral }
+// dig's +keywords, without those that read files or fake the client address (proxy).
+const DIG_KEYWORDS = (
+  "aa aaflag aaonly ad additional adflag all answer authority badcookie besteffort bufsize cd cdflag class cmd co coflag " +
+  "comments cookie crypto defname dns64prefix dnssec do domain edns ednsflags ednsnegotiation ednsopt expandaaaa expire " +
+  "fail header-only http-plain http-plain-get http-plain-post https https-get https-post identify idn idnin idnout " +
+  "ignore keepalive keepopen multiline ndots nsid nssearch onesoa opcode padding qid qr question raflag rdflag " +
+  "recurse retries retry rrcomments search short showbadcookie showbadvers showsearch split stats subnet tcflag tcp " +
+  "timeout tls tls-ca tls-hostname trace tries ttl ttlid ttlunits unexpected unknownformat vc yaml zflag"
+).split(" ")
+const HOST_TOOL = { ...options("-4 -6 -a -A -C -d -i -l -r -s -T -U -v -V -w"), ...options("-c -N -R -t -W", text), "-p": dnsPort }
+const NSLOOKUP = {
+  ...options("-all -d2 -nod2 -debug -nodebug -fail -nofail -recurse -norecurse -search -nosearch -vc -novc -version"),
+  ...options("-class -domain -ndots -q -query -querytype -retry -timeout -type", text),
+  "-port": dnsPort,
+}
+const RDAP = {
+  ...options("-h --help -j --json -k --insecure -r --raw --text -v --verbose -V --version -w --whois"),
+  ...options("-f --fetch -t --type --bs-ttl", text),
+  ...options("-s --server", registryUrl),
+  ...options("-T --timeout", number(1, 10)),
+  "--exp": oneOf("object_tag"),
+}
+// Options of the whois client itself; WHOIS_FLAGS are passed on to the server (RIPE-style databases).
+const WHOIS_FLAGS = { ...options("-a -b -B -c -d -F -G -K -l -L -m -M -r -R -x"), ...options("-g -i -q -s -t -T -v", text) }
+const WHOIS = { ...WHOIS_FLAGS, ...options("-H -I --help --no-recursion --verbose"), ...options("-h --host", text), ...options("-p --port", oneOf("43")) }
+
+/**
+ * Checks a visitor's arguments against an option table and returns them as argv, options first unless
+ * inOrder is set. checkOperand(value, index, opt) handles what is not an option; it runs last, so it
+ * knows every option that was given.
+ */
+async function checkArgs(cmd, table, args, checkOperand, inOrder = false) {
+  const opt = {}
+  const argv = []
+  const operands = []
+  const addOperand = (raw) => {
+    operands.push([raw])
+    if (inOrder) argv.push(operands.at(-1))
+  }
+  const rest = [...args]
+  while (rest.length) {
+    const arg = rest.shift()
+    if (arg === "--") {
+      rest.splice(0).forEach(addOperand)
+      break
+    }
+    if (!/^-./.test(arg)) {
+      addOperand(arg)
+      continue
+    }
+    // Whole words (--json, --type=ip, nslookup's -type=MX) or a cluster of letters (-4nc3).
+    const [word, joined] = arg.split(/=(.*)/s)
+    const isWord = table[word] !== undefined && (word.length > 2 || joined !== undefined)
+    let letters = isWord ? "" : arg.slice(1)
+    do {
+      const name = isWord ? word : `-${letters[0]}`
+      letters = letters.slice(1)
+      const check = table[name]
+      if (check === undefined || (isWord && !check && joined !== undefined)) throw new UserError(`${cmd}: option '${arg}' is not available here`)
+      if (!check) {
+        opt[name] = true
+        argv.push(name)
+        continue
+      }
+      const raw = isWord ? (joined ?? rest.shift()) : letters || rest.shift()
+      letters = ""
+      if (!raw) throw new UserError(`${cmd}: option '${name}' needs a value`)
+      opt[name] = await check(raw, name)
+      argv.push(...(isWord ? [`${name}=${opt[name]}`] : [name, opt[name]]))
+    } while (letters)
+  }
+  for (const [i, operand] of operands.entries()) operand[0] = await checkOperand(operand[0], i, opt)
+  return { argv: (inOrder ? argv : [...argv, ...operands]).flat(), opt, count: operands.length }
+}
+
+/** True while the kernel refuses traffic to private addresses (IPAddressDeny= in hilmy-netapi.service). */
+const lanBlocked = () =>
+  new Promise((resolve) => {
+    const socket = createSocket("udp4")
+    socket.send("", 9, "192.168.255.254", (error) => {
+      socket.close()
+      resolve(error?.code === "EPERM")
+    })
+  })
+
+/** For options that make a tool contact hosts chosen by a domain owner, past the address filter above. */
+async function needLanBlock(what) {
+  if (!(await lanBlocked())) throw new UserError(`${what} needs the address rule of hilmy-netapi.service`, 403)
+}
+
+let registries // hosts of the RDAP servers in IANA's bootstrap files, loaded on first use
+
+/** rdap may only be pointed at registries: any other server could redirect it to a service on localhost. */
+async function registryUrl(value, name) {
+  let url
+  try {
+    url = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`)
+  } catch {
+    throw new UserError(`'${value.slice(0, 80)}' is not a valid URL for ${name}`)
+  }
+  try {
+    registries ??= new Set(
+      (
+        await Promise.all(
+          ["dns", "ipv4", "ipv6", "asn", "object-tags"].map(async (file) => {
+            const response = await fetch(`https://data.iana.org/rdap/${file}.json`, { signal: AbortSignal.timeout(8000) })
+            return (await response.json()).services.flatMap((service) => service.at(-1))
+          })
+        )
+      )
+        .flat()
+        .map((server) => new URL(server).host)
+    )
+  } catch {
+    throw new UserError("rdap: IANA's list of RDAP servers could not be loaded", 422)
+  }
+  if (!registries.has(url.host)) throw new UserError(`rdap: ${url.host} is not on IANA's list of RDAP servers`, 403)
+  return url.origin + url.pathname
+}
+
 // ---------------------------------------------------------------- command builders
 // Each builder turns the visitor's arguments into { bin, argv, deadline }, or throws a UserError.
+// Defaults come first in argv: a value the visitor gives later replaces them.
 
-const RECORD_TYPES = new Set(["A", "AAAA", "ANY", "CAA", "CNAME", "DNSKEY", "DS", "MX", "NS", "PTR", "SOA", "SRV", "TXT"])
-const DIG_OPTIONS = new Set([
-  "short", "noall", "all", "answer", "noanswer", "authority", "noauthority", "additional", "noadditional",
-  "question", "noquestion", "comments", "nocomments", "stats", "nostats", "cmd", "nocmd", "tcp", "notcp",
-  "dnssec", "nodnssec", "multiline", "nomultiline", "recurse", "norecurse", "ttlid", "nottlid",
-])
-// +trace is missing on purpose: dig would query every name server along the delegation itself, at
-// addresses chosen by the domain owner (private ones included), past the filter above.
+const familyOf = (opt) => (opt["-6"] ? 6 : opt["-4"] ? 4 : 0)
+const defaultServer = (opt) => (opt["-6"] ? "2606:4700:4700::1111" : DEFAULT_RESOLVER)
+
+/** ping and traceroute: options and one host, which is replaced by its public address. */
+async function hostArgs(cmd, table, args) {
+  let banner = ""
+  const { argv, opt } = await checkArgs(cmd, table, args, async (raw, i, opt) => {
+    if (i && cmd === "ping") throw new UserError("ping: only one host can be given")
+    if (i) return number(1, 8972)(raw, "packet length")
+    const target = await publicTarget(raw, familyOf(opt))
+    banner = resolvedBanner(target)
+    return target.address
+  })
+  return { argv, opt, banner }
+}
+
+/** host and nslookup: a name or address, then optionally the server to ask. */
+async function nameThenServer(raw, i, opt) {
+  if (i) return (await publicTarget(raw, familyOf(opt))).address
+  return isIP(raw) ? publicIpLiteral(raw) : dnsName(raw)
+}
+
+/** "+noall", "+time=3" or an abbreviation dig would accept, returned in full so nothing is ambiguous. */
+async function digKeyword(arg) {
+  const [, no = "", typed = "", , value] = arg.match(/^\+(no)?([a-z0-9-]+)(=(.*))?$/i) ?? []
+  const matches = DIG_KEYWORDS.filter((k) => k.startsWith(typed.toLowerCase()))
+  const keyword = matches.find((k) => k === typed.toLowerCase()) ?? (matches.length === 1 ? matches[0] : undefined)
+  if (!keyword || (keyword === "tls-ca" && value !== undefined)) throw new UserError(`dig: option '${arg}' is not available here`)
+  if (!no && (keyword === "trace" || keyword === "nssearch")) await needLanBlock(`dig: +${keyword}`)
+  return `+${no}${keyword}${value === undefined ? "" : `=${text(value, `+${keyword}`)}`}`
+}
 
 const builders = {
   async ping(args) {
-    let count = 4
-    let family = 0
-    let target
-    for (let i = 0; i < args.length; i++) {
-      const a = args[i]
-      if (a === "-c") count = intOption(args[++i], "count", 1, 10)
-      else if (/^-c\d+$/.test(a)) count = intOption(a.slice(2), "count", 1, 10)
-      else if (a === "-4") family = 4
-      else if (a === "-6") family = 6
-      else if (a === "-n") continue
-      else if (a.startsWith("-")) throw new UserError(`ping: option '${a}' is not available here (allowed: -c count, -4, -6)`)
-      else if (target) throw new UserError("ping: only one host can be given")
-      else target = a
-    }
-    if (!target) throw new UserError("usage: ping [-c count] [-4|-6] <host>")
-    const resolved = await publicTarget(target, family)
-    return {
-      bin: "ping",
-      argv: ["-n", resolved.family === 6 ? "-6" : "-4", "-c", String(count), "-W", "2", "-w", String(count + 4), resolved.address],
-      deadline: (count + 8) * 1000,
-      banner: resolvedBanner(resolved),
-    }
+    const { argv, opt, banner } = await hostArgs("ping", PING, args)
+    const count = opt["-c"] ?? (opt["-w"] ? 20 : 4)
+    const seconds = Math.min(Math.ceil(count * (opt["-i"] ?? 1)) + 4, 30)
+    return { bin: "ping", argv: ["-c", String(count), "-w", String(seconds), ...argv], deadline: 35000, banner, maskPrivate: true }
   },
 
   async dig(args) {
-    const argv = []
-    let server
-    let name
-    let type
-    let reverse
-    for (let i = 0; i < args.length; i++) {
-      const a = args[i]
-      if (a.startsWith("@")) server = (await publicTarget(a.slice(1))).address
-      else if (a === "-x") reverse = publicIpLiteral(args[++i])
-      else if (a === "-t") type = String(args[++i] ?? "").toUpperCase()
-      else if (a === "-4" || a === "-6") argv.push(a)
-      else if (a.startsWith("+")) {
-        if (!DIG_OPTIONS.has(a.slice(1).toLowerCase())) throw new UserError(`dig: option '${a}' is not available here`)
-        argv.push(a.toLowerCase())
-      } else if (a.startsWith("-")) throw new UserError(`dig: option '${a}' is not available here (allowed: -x, -t, -4, -6, @server, +options)`)
-      else if (RECORD_TYPES.has(a.toUpperCase()) && type === undefined) type = a.toUpperCase()
-      else if (name === undefined) name = dnsName(a)
-      else throw new UserError("dig: only one name can be given")
+    const checkOperand = async (raw, _, opt) => {
+      if (raw.startsWith("@")) return `@${(await publicTarget(raw.slice(1), familyOf(opt))).address}`
+      return raw.startsWith("+") ? digKeyword(raw) : dnsName(raw)
     }
-    if (type !== undefined && !RECORD_TYPES.has(type)) throw new UserError(`dig: record type '${type}' is not available here`)
-    if (reverse && name) throw new UserError("dig: use either a name or -x <ip>, not both")
-    const question = reverse ? ["-x", reverse] : [name ?? ".", type ?? (name ? "A" : "NS")]
-    return {
-      bin: "dig",
-      argv: [`@${server ?? DEFAULT_RESOLVER}`, ...question, ...argv, "+time=3", "+tries=1"],
-      deadline: 10000,
-    }
+    // In the visitor's order: to dig, an option belongs to the name before it.
+    const { argv, opt } = await checkArgs("dig", DIG, args, checkOperand, true)
+    const server = argv.some((a) => a.startsWith("@")) ? [] : [`@${defaultServer(opt)}`]
+    return { bin: "dig", argv: ["+time=3", "+tries=1", ...server, ...argv], deadline: 20000 }
   },
 
   async nslookup(args) {
-    let type
-    const positional = []
-    for (const a of args) {
-      const option = a.match(/^-(?:type|query|q)=([a-z]+)$/i)
-      if (option) type = option[1].toUpperCase()
-      else if (a.startsWith("-")) throw new UserError(`nslookup: option '${a}' is not available here (allowed: -type=TYPE)`)
-      else positional.push(a)
-    }
-    if (positional.length < 1 || positional.length > 2) throw new UserError("usage: nslookup [-type=TYPE] <name|ip> [server]")
-    if (type !== undefined && !RECORD_TYPES.has(type)) throw new UserError(`nslookup: record type '${type}' is not available here`)
-    const subject = isIP(cleanHost(positional[0])) ? publicIpLiteral(positional[0]) : dnsName(positional[0])
-    const server = positional[1] ? (await publicTarget(positional[1])).address : DEFAULT_RESOLVER
-    return { bin: "nslookup", argv: ["-timeout=3", "-retry=1", ...(type ? [`-type=${type}`] : []), subject, server], deadline: 12000 }
+    const { argv, opt, count } = await checkArgs("nslookup", NSLOOKUP, args, nameThenServer)
+    if (!count && !opt["-version"]) throw new UserError("usage: nslookup [-option[=value]] <name|ip> [server]")
+    return { bin: "nslookup", argv: ["-timeout=3", "-retry=1", ...argv, ...(count === 1 ? [DEFAULT_RESOLVER] : [])], deadline: 20000 }
   },
 
   async host(args) {
-    const argv = []
-    const positional = []
-    for (let i = 0; i < args.length; i++) {
-      const a = args[i]
-      if (a === "-t") {
-        const type = String(args[++i] ?? "").toUpperCase()
-        if (!RECORD_TYPES.has(type)) throw new UserError(`host: record type '${type}' is not available here`)
-        argv.push("-t", type)
-      } else if (a === "-4" || a === "-6" || a === "-a" || a === "-v") argv.push(a)
-      else if (a.startsWith("-")) throw new UserError(`host: option '${a}' is not available here (allowed: -t TYPE, -a, -v, -4, -6)`)
-      else positional.push(a)
-    }
-    if (positional.length < 1 || positional.length > 2) throw new UserError("usage: host [-t TYPE] <name|ip> [server]")
-    const subject = isIP(cleanHost(positional[0])) ? publicIpLiteral(positional[0]) : dnsName(positional[0])
-    const server = positional[1] ? (await publicTarget(positional[1])).address : DEFAULT_RESOLVER
-    return { bin: "host", argv: ["-W", "3", ...argv, subject, server], deadline: 12000 }
+    const { argv, opt, count } = await checkArgs("host", HOST_TOOL, args, nameThenServer)
+    if (opt["-C"]) await needLanBlock("host: -C")
+    return { bin: "host", argv: ["-W", "3", ...argv, ...(count === 1 ? [defaultServer(opt)] : [])], deadline: 20000 }
   },
 
   async traceroute(args) {
-    let family = 0
-    let maxHops = 20
-    let target
-    for (let i = 0; i < args.length; i++) {
-      const a = args[i]
-      if (a === "-m") maxHops = intOption(args[++i], "max hops", 1, 30)
-      else if (a === "-4") family = 4
-      else if (a === "-6") family = 6
-      else if (a === "-n") continue
-      else if (a.startsWith("-")) throw new UserError(`traceroute: option '${a}' is not available here (allowed: -m hops, -4, -6)`)
-      else if (target) throw new UserError("traceroute: only one host can be given")
-      else target = a
-    }
-    if (!target) throw new UserError("usage: traceroute [-m hops] [-4|-6] <host>")
-    const resolved = await publicTarget(target, family)
-    return {
-      bin: "traceroute",
-      // -n: no reverse lookups (faster, and the local resolver is not used). One probe per hop, 1 second wait.
-      argv: ["-n", resolved.family === 6 ? "-6" : "-4", "-q", "1", "-w", "1", "-m", String(maxHops), resolved.address],
-      deadline: (maxHops + 6) * 1000,
-      banner: resolvedBanner(resolved),
-      maskPrivate: true,
-    }
+    const { argv, banner } = await hostArgs("traceroute", TRACEROUTE, args)
+    return { bin: "traceroute", argv: ["-q", "1", "-w", "1", "-m", "20", ...argv], deadline: 45000, banner, maskPrivate: true }
   },
 
   async rdap(args) {
-    let json = false
-    let target
-    for (const a of args) {
-      if (a === "-j" || a === "--json") json = true
-      else if (a.startsWith("-")) throw new UserError(`rdap: option '${a}' is not available here (allowed: --json)`)
-      else if (target) throw new UserError("rdap: only one domain, IP address or AS number can be given")
-      else target = a
-    }
-    if (!target) throw new UserError("usage: rdap [--json] <domain|ip|asn>")
-    const subject = cleanHost(target)
-    const type = isIP(subject) ? "ip" : /^as\d+$/.test(subject) ? "autnum" : "domain"
-    if (type === "ip") publicIpLiteral(subject)
-    if (type === "domain" && !HOSTNAME_RE.test(subject)) throw new UserError(`'${target.slice(0, 80)}' is not a valid domain, IP address or AS number`)
-    return {
-      bin: "rdap",
-      // --type: without it the client also accepts URLs, which would let a visitor pick the server.
-      // --cache-dir= turns off the disk cache: it lives in the home directory, read-only here.
-      argv: [`--type=${type}`, "--cache-dir=", "--timeout=10", ...(json ? ["--json"] : []), subject],
-      deadline: 12000,
-    }
+    const { argv, opt } = await checkArgs("rdap", RDAP, args, (raw, i) => {
+      if (i) throw new UserError("rdap: only one object can be looked up")
+      const name = raw.replace(/^https?:\/\//i, "").replace(/\/$/, "")
+      const [ip, bits] = name.split("/")
+      if (isIP(ip)) return publicIpLiteral(ip) + (bits ? `/${number(0, 128)(bits, "prefix length")}` : "")
+      if (/^[\w*][\w*.-]*$/.test(name)) return name
+      if (/^https?:/i.test(raw)) return registryUrl(raw, "rdap")
+      throw new UserError(`'${raw.slice(0, 80)}' is not a valid domain, IP address, AS number or RDAP URL`)
+    })
+    // --cache-dir= turns off the disk cache: it lives in the home directory, read-only here.
+    const timeout = opt["-T"] || opt["--timeout"] ? [] : ["--timeout=10"]
+    return { bin: "rdap", argv: ["--cache-dir=", ...timeout, ...argv], deadline: 12000 }
   },
 }
 
@@ -356,43 +462,49 @@ function whoisQuery(address, query, signal) {
   })
 }
 
-/** Follows referrals IANA -> registry -> registrar and checks every referred host before contacting it. */
-async function runWhois(args, write, signal) {
-  let server
-  let subject
-  for (let i = 0; i < args.length; i++) {
-    const a = args[i]
-    if (a === "-h") server = args[++i]
-    else if (a === "-H") continue
-    else if (a.startsWith("-")) throw new UserError(`whois: option '${a}' is not available here (allowed: -h server)`)
-    else if (subject) throw new UserError("whois: only one name or address can be given")
-    else subject = cleanHost(a)
+async function whoisPlan(args) {
+  const { argv, opt, count } = await checkArgs("whois", WHOIS, args, (raw) => {
+    if (!/^[\x20-\x7e]{1,200}$/.test(raw)) throw new UserError(`'${raw.slice(0, 80)}' is not a valid domain or IP address`)
+    return /^[a-z]+:\/\//i.test(raw) ? cleanHost(raw) : raw
+  })
+  if (!count || opt["--help"]) {
+    throw new UserError("usage: whois [-h server] [-p 43] [-I] [-H] [--verbose] [--no-recursion] [RIPE flags] <domain|ip|asn>")
   }
-  if (!subject) throw new UserError("usage: whois [-h server] <domain|ip>")
-  if (!isIP(subject) && !DNS_NAME_RE.test(subject)) throw new UserError(`'${subject.slice(0, 80)}' is not a valid domain or IP address`)
+  const flags = Object.entries(opt).filter(([name]) => has(WHOIS_FLAGS, name))
+  return {
+    server: opt["-h"] ?? opt["--host"],
+    subject: argv.slice(-count).join(" "),
+    flags: flags.flatMap(([name, value]) => (value === true ? [name] : [name, value])),
+    opt,
+  }
+}
 
+/** Follows referrals IANA -> registry -> registrar and checks every referred host before contacting it. */
+async function runWhois({ server, subject, flags, opt }, write, signal) {
   let next = server ?? "whois.iana.org"
   const visited = new Set()
   for (let hop = 0; hop < 4 && next && !visited.has(next); hop++) {
     visited.add(next)
     const target = await publicTarget(next)
+    const iana = target.host === "whois.iana.org"
     let text
     try {
-      text = await whoisQuery(target.address, subject, signal)
+      // IANA knows neither server flags nor prefix lengths.
+      text = await whoisQuery(target.address, iana ? subject.replace(/\/\d+$/, "") : [...flags, subject].join(" "), signal)
     } catch {
       write(`whois: could not reach ${target.host}\n`)
       return 1
     }
     if (signal.aborted) return 130
     const referral =
-      text.match(/^refer:\s*(\S+)/im)?.[1] ??
-      text.match(/^\s*Registrar WHOIS Server:\s*(?:whois:\/\/)?(\S+)/im)?.[1] ??
-      text.match(/^ReferralServer:\s*(?:r?whois:\/\/)?([^\s:/]+)/im)?.[1]
-    const following = !server && referral && !visited.has(cleanHost(referral)) && hop < 3
+      text.match(/^refer:[ \t]*(\S+)/im)?.[1] ??
+      text.match(/^\s*Registrar WHOIS Server:[ \t]*(?:whois:\/\/)?(\S+)/im)?.[1] ??
+      text.match(/^ReferralServer:[ \t]*(?:r?whois:\/\/)?([^\s:/]+)/im)?.[1]
+    const following = !server && referral && !visited.has(cleanHost(referral)) && hop < 3 && (iana || !opt["--no-recursion"])
+    // -H hides comment lines and the legal text that follows ">>> Last update".
+    if (opt["-H"]) text = text.replace(/^[%#].*\n?/gm, "").replace(/^\s*>>>[\s\S]*/m, "")
     // IANA's answer is only a pointer; it is shown only when nothing follows it.
-    if (!(target.host === "whois.iana.org" && following)) {
-      write(`# ${target.host}\n\n${text.trim()}\n\n`)
-    }
+    if (opt["--verbose"] || !(iana && following)) write(`# ${target.host}\n\n${text.trim()}\n\n`)
     next = following ? cleanHost(referral) : undefined
   }
   return 0
@@ -469,7 +581,10 @@ function readBody(req) {
 // Every run of hex digits, dots and colons is a candidate; only private IPv4/IPv6 addresses are replaced.
 const ADDRESS_LIKE = /[0-9a-f.:]{2,}(?:%[\w.-]+)?/gi
 function maskPrivateAddresses(text) {
-  return text.replace(ADDRESS_LIKE, (token) => (isIP(token) && isBlockedAddress(token) ? "[private]" : token))
+  return text.replace(ADDRESS_LIKE, (token) => {
+    const ip = [token, token.replace(/[.:]+$/, "")].find((t) => isIP(t)) // "192.168.1.1:" counts too
+    return ip && isBlockedAddress(ip) ? `[private]${token.slice(ip.length)}` : token
+  })
 }
 
 /** Output is sent as server-sent events, so it passes through nginx and Cloudflare without being buffered. */
@@ -480,6 +595,7 @@ function openStream(res) {
     "x-accel-buffering": "no",
     "x-content-type-options": "nosniff",
   })
+  res.flushHeaders() // the browser gives up after 15 s without them, and some tools stay silent longer
   let sent = 0
   return {
     write(text) {
@@ -505,7 +621,10 @@ function runBinary(plan, stream, signal) {
       env: { PATH: process.env.PATH ?? "/usr/bin:/bin", LC_ALL: "C" },
     })
     const timer = setTimeout(() => child.kill("SIGKILL"), plan.deadline)
-    const emit = (chunk) => stream.write(plan.maskPrivate ? maskPrivateAddresses(String(chunk)) : String(chunk))
+    const emit = (chunk) => {
+      const text = String(chunk).replaceAll("\x07", "") // ping -a rings the terminal bell
+      stream.write(plan.maskPrivate ? maskPrivateAddresses(text) : text)
+    }
     signal.addEventListener("abort", () => child.kill("SIGKILL"), { once: true })
     child.stdout.on("data", emit)
     child.stderr.on("data", emit)
@@ -541,7 +660,7 @@ async function handleRun(req, res) {
   const cmd = String(body?.cmd ?? "").toLowerCase()
   const args = body?.args
   if (cmd !== "whois" && !has(builders, cmd)) return sendJson(res, 404, { error: `${cmd.slice(0, 40) || "command"}: not available on this server. Nice try.` })
-  if (!Array.isArray(args) || args.length > 16 || args.some((a) => typeof a !== "string" || a.length > 255 || /[\0\r\n]/.test(a))) {
+  if (!Array.isArray(args) || args.length > 32 || args.some((a) => typeof a !== "string" || a.length > 255 || /[\0\r\n]/.test(a))) {
     return sendJson(res, 400, { error: "invalid arguments" })
   }
   if (args.some((a) => SHELL_TRICK.test(a))) {
@@ -556,12 +675,10 @@ async function handleRun(req, res) {
   running += 1
   try {
     if (cmd === "whois") {
-      // Validate before the stream opens, so usage errors come back as an ordinary JSON error.
-      const subjects = args.filter((a, i) => !a.startsWith("-") && args[i - 1] !== "-h")
-      if (subjects.length !== 1) throw new UserError("usage: whois [-h server] <domain|ip>")
+      const plan = await whoisPlan(args) // before the stream opens, so usage errors come back as JSON
       const stream = openStream(res)
       try {
-        stream.end(await runWhois(args, stream.write, abort.signal))
+        stream.end(await runWhois(plan, stream.write, abort.signal))
       } catch (error) {
         stream.write(`whois: ${error instanceof UserError ? error.message : "lookup failed"}\n`)
         stream.end(1)

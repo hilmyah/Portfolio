@@ -3,15 +3,17 @@
 `netapi.mjs` lets the portfolio terminal run real network tools on the machine that hosts the site
 and stream their output back, so they behave like they do in a normal terminal.
 
-| Command | Runs | Flags accepted |
+Every option of the tool works, except the ones in the last column.
+
+| Command | Runs | Refused or limited |
 |---|---|---|
-| `ping` | system `ping` (ICMP) | `-c count` (1 to 10), `-4`, `-6` |
-| `dig` | system `dig` | `@server`, `-x ip`, `-t type`, `-4`, `-6`, common `+options` such as `+short`, `+noall +answer` (not `+trace`, see below) |
-| `nslookup` | system `nslookup` | `-type=TYPE`, optional server |
-| `host` | system `host` | `-t TYPE`, `-a`, `-v`, `-4`, `-6`, optional server |
-| `traceroute` | system `traceroute` | `-m hops` (1 to 30), `-4`, `-6` |
-| `whois` | built in (TCP 43, follows IANA, registry and registrar referrals) | `-h server` |
-| `rdap` | system `rdap` (OpenRDAP client), for a domain, IP address or AS number | `--json` |
+| `ping` | system `ping` (ICMP) | `-b`, `-f`, `-I`, `-m`, `-N`; at most 20 packets and 30 seconds |
+| `dig` | system `dig` | `-b`, `-f`, `-k`, `-m`, `+proxy`, `+tls-ca=file`, `+tls-certfile`, `+tls-keyfile`; `-p` only 53, 443 or 853 |
+| `nslookup` | system `nslookup` | interactive mode; `-port` only 53, 443 or 853 |
+| `host` | system `host` | `-m`; `-p` only 53, 443 or 853 |
+| `traceroute` | system `traceroute` | `-d`, `-g`, `-i`, `-r`, `-s`, `--fwmark`; `-D`, `-M`, `-O`, `-P`, `-T` need raw sockets |
+| `rdap` | system `rdap` (OpenRDAP client) | `-C`, `-K`, `-P`, `-e`, `--cache-dir`, `--bs-url`; `-s` and URLs only for servers on IANA's list |
+| `whois` | built in (TCP 43, follows IANA, registry and registrar referrals) | `-p` only 43 |
 
 Pipes (`| grep`, `head`, `tail`, `sort`, `uniq`, `wc`) are handled by the terminal in the browser, not here.
 
@@ -20,22 +22,25 @@ options, and `nslookup`, `host` and `traceroute` report that the backend is not 
 
 ## What it is not
 
-It is not a shell. Only the commands and flags above are accepted, and nothing passes through `sh`.
+It is not a shell. Only the commands above are accepted, each option is checked against a list, and nothing
+passes through `sh`.
 
 - Every host a tool would connect to is resolved by the API first, through public resolvers (never the
   LAN's), and the resolved address is what the tool receives. Private, loopback, link-local, CGNAT,
   multicast and IPv6 forms that embed them (IPv4-mapped, NAT64, 6to4, Teredo) are refused, so visitors
   cannot probe the LAN behind the server. A name that does not exist and a name that only points at
   private addresses get the same answer.
-- Tools are never given options that make them choose further hosts on their own. That is why `dig +trace`
-  is not offered: it would query whatever name servers a domain owner lists, private addresses included.
-- `rdap` is the exception: it finds the registry's server itself, in IANA's list. The API passes a fixed
-  query type and no server option, so a visitor cannot point it at a host of their choice. The unit
-  mounts `server/resolv.conf` over `/etc/resolv.conf` for this service, so `rdap` uses public resolvers.
+- `dig +trace`, `dig +nssearch` and `host -C` query the name servers a domain owner lists, which could be
+  private addresses. They only run while the kernel rule below is active; the API tests that first.
+- `rdap` finds the registry's server itself, in IANA's list, and `-s` accepts only servers on that list.
+  Any other server could redirect it to a service on localhost.
+- The unit mounts `server/resolv.conf` over `/etc/resolv.conf` for this service, so `rdap` and
+  `traceroute` use public resolvers.
+- The server's own IPv6 network (/64) counts as private too: its addresses are public, but they are the LAN.
 - The systemd unit repeats the address rule in the kernel (`IPAddressDeny=`), so even a bug in the filter
   cannot reach private ranges, and it hides the home directory except this folder.
 - DNS tools query `1.1.1.1` unless the visitor names another public resolver.
-- Private addresses (IPv4 and IPv6) in `traceroute` output are replaced with `[private]`.
+- Private addresses (IPv4 and IPv6) in `ping` and `traceroute` output are replaced with `[private]`.
 - Only `application/json` POSTs from the site itself are accepted, so other websites cannot make their
   visitors' browsers run commands here.
 - Requests only an attacker would send (shell characters in arguments, unknown commands, private targets)
