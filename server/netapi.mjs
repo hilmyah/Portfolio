@@ -483,9 +483,13 @@ async function whoisPlan(args) {
 async function runWhois({ server, subject, flags, opt }, write, signal) {
   let next = server ?? "whois.iana.org"
   const visited = new Set()
+  let shown = false
   for (let hop = 0; hop < 4 && next && !visited.has(next); hop++) {
     visited.add(next)
-    const target = await publicTarget(next)
+    const target = await publicTarget(next).catch((error) => {
+      if (!shown) throw error
+    })
+    if (!target) break // many registrars no longer run a whois server; the registry's answer is already on screen
     const iana = target.host === "whois.iana.org"
     let text
     try {
@@ -504,7 +508,10 @@ async function runWhois({ server, subject, flags, opt }, write, signal) {
     // -H hides comment lines and the legal text that follows ">>> Last update".
     if (opt["-H"]) text = text.replace(/^[%#].*\n?/gm, "").replace(/^\s*>>>[\s\S]*/m, "")
     // IANA's answer is only a pointer; it is shown only when nothing follows it.
-    if (opt["--verbose"] || !(iana && following)) write(`# ${target.host}\n\n${text.trim()}\n\n`)
+    if (opt["--verbose"] || !(iana && following)) {
+      write(`# ${target.host}\n\n${text.trim()}\n\n`)
+      shown = true
+    }
     next = following ? cleanHost(referral) : undefined
   }
   return 0

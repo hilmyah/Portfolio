@@ -15,7 +15,7 @@ export default defineConfig({
   // terminal use the real backend (server/netapi.mjs). Change the target to try a local backend.
   server: {
     proxy: {
-      "/api": { target: "https://hilmyah.my.id", changeOrigin: true },
+      "/api": { target: "https://hilmy.net", changeOrigin: true },
     },
   },
   resolve: {

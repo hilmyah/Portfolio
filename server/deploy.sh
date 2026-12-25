@@ -18,7 +18,7 @@ umask 022
 REPO=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 SITE=$(dirname -- "$REPO")/portfolio-releases # nginx: root <SITE>/current;
 ENV_FILE=${PORTFOLIO_DEPLOY_ENV:-$HOME/.config/portfolio-deploy.env} # CF_ZONE_ID and CF_API_TOKEN
-SITE_URL=https://hilmyah.my.id
+SITE_URL=https://hilmy.net
 KEEP_RELEASES=5
 KEEP_ASSET_DAYS=14
 

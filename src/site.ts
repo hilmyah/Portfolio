@@ -11,7 +11,7 @@ export type Social = {
 }
 
 // Domain that is also used in the examples of the terminal's network commands (dig, whois, ping).
-export const SITE_DOMAIN = "hilmyah.my.id"
+export const SITE_DOMAIN = "hilmy.net"
 export const SITE_URL = `https://${SITE_DOMAIN}/`
 
 export const SOCIALS: Social = {

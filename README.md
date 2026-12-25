@@ -3,7 +3,7 @@
 Personal portfolio of Hilmy Adhyandra Hamzah, focused on infrastructure, Linux systems, self-hosting,
 networking, automation, and open-source technologies.
 
-Live at <https://hilmyah.my.id>, self-hosted on a home server behind a Cloudflare Tunnel.
+Live at <https://hilmy.net>, self-hosted on a home server behind a Cloudflare Tunnel.
 
 ## Stack
 

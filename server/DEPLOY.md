@@ -45,16 +45,15 @@ A rollback does not touch `/etc/nginx`; copy the older config back yourself if i
    nginx -t && systemctl reload nginx
    ```
 
-3. Cloudflare API token for purging, in the dashboard: My Profile > API Tokens > Create Token >
-   Custom token. Permission `Zone / Cache Purge / Purge`, zone resources `Include / Specific zone /
-   hilmyah.my.id`. The zone ID is on the domain's Overview page, in the API section. Then, as `hilmy`
-   (the token is typed hidden, so it does not end up in the shell history):
+3. Cloudflare API token for purging, in the dashboard: profile icon > Settings > API credentials >
+   API tokens > Create token. Choose Start from scratch > Start with a Zone policy, limit it to
+   hilmy.net and select the permission Cache Purge with access level Purge. The zone ID is on the
+   domain's Overview page, in the API section. Then, as `hilmy`, run this as is. It asks for both
+   values; the token stays hidden and does not end up in the shell history:
 
    ```bash
    mkdir -p ~/.config
-   read -rp 'Zone ID: ' zone && read -rsp 'API token: ' token && echo
-   (umask 077 && printf 'CF_ZONE_ID=%s\nCF_API_TOKEN=%s\n' "$zone" "$token" > ~/.config/portfolio-deploy.env)
-   unset zone token
+   (umask 077; read -rp 'Zone ID: ' zone; read -rsp 'API token: ' token; echo; printf 'CF_ZONE_ID=%s\nCF_API_TOKEN=%s\n' "$zone" "$token" > ~/.config/portfolio-deploy.env)
    bash ~/projects/Portfolio/server/deploy.sh purge
    ```
 
@@ -64,7 +63,7 @@ A rollback does not touch `/etc/nginx`; copy the older config back yourself if i
 4. Cloudflare dashboard, for the domain:
    - Caching > Tiered Cache: enable it and choose Smart Tiered Caching.
    - Caching > Cache Rules > Create rule, named `Portfolio HTML`, with the custom expression
-     `(http.host eq "hilmyah.my.id" and http.request.uri.path in {"/" "/index.html"})`.
+     `(http.host eq "hilmy.net" and http.request.uri.path in {"/" "/index.html"})`.
      Cache eligibility: Eligible for cache. Edge TTL: Use cache-control header if present, bypass
      cache if not. Browser TTL: Respect origin. Keep the host condition: other subdomains share this
      zone and must not have their pages cached.
@@ -75,11 +74,11 @@ A rollback does not touch `/etc/nginx`; copy the older config back yourself if i
 ## Checks
 
 ```bash
-curl -s -o /dev/null -D - https://hilmyah.my.id/ | grep -i -E '^(cf-cache-status|age):'
-js=$(curl -s https://hilmyah.my.id/ | grep -o '/assets/[^"]*\.js' | head -n1)
-curl -s -o /dev/null -D - -H 'Accept-Encoding: br, gzip' "https://hilmyah.my.id$js" | grep -i '^content-encoding:'
-curl -s https://hilmyah.my.id/ | grep -c '<section id="about"'
-curl -s https://hilmyah.my.id/.well-known/security.txt
+curl -s -o /dev/null -D - https://hilmy.net/ | grep -i -E '^(cf-cache-status|age):'
+js=$(curl -s https://hilmy.net/ | grep -o '/assets/[^"]*\.js' | head -n1)
+curl -s -o /dev/null -D - -H 'Accept-Encoding: br, gzip' "https://hilmy.net$js" | grep -i '^content-encoding:'
+curl -s https://hilmy.net/ | grep -c '<section id="about"'
+curl -s https://hilmy.net/.well-known/security.txt
 ```
 
 Run the first line twice: the second run shows `cf-cache-status: HIT`. If it stays `DYNAMIC` or

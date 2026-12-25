@@ -2,7 +2,7 @@
 // is active, so changed HTML and files from public/ show up without waiting for it to expire.
 //
 // Needs CF_ZONE_ID and CF_API_TOKEN in the environment (an API token with the permission Zone >
-// Cache Purge > Purge, only for the zone hilmyah.my.id). Only the given URLs are purged, so the
+// Cache Purge > Purge, only for the zone hilmy.net). Only the given URLs are purged, so the
 // cache of other subdomains in the same zone is not touched.
 //
 // usage: node purge-cloudflare.mjs <site url> <path>...

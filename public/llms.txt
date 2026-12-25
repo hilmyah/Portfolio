@@ -6,7 +6,7 @@ I build and manage self-hosted infrastructure that is stable, efficient, and pra
 
 ## Profile
 
-- [Portfolio](https://hilmyah.my.id/): about, tools, projects and contact links
+- [Portfolio](https://hilmy.net/): about, tools, projects and contact links
 - [GitHub](https://github.com/hilmyah): source code, including this website
 - [LinkedIn](https://www.linkedin.com/in/hilmyah/)
 

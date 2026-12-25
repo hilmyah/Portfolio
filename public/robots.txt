@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://hilmyah.my.id/sitemap.xml
+Sitemap: https://hilmy.net/sitemap.xml
