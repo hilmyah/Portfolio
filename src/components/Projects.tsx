@@ -22,16 +22,17 @@ const LABEL_COLORS = [
 const TAPE = "pointer-events-none absolute h-4 w-10 bg-[url('@/assets/img/tape.svg')] bg-contain bg-no-repeat"
 
 function ProjectItem({ project }: { project: Project }) {
-  const linkClass = "relative rounded border border-border bg-background/70 px-2 py-0.5 transition hover:-translate-y-0.5 hover:rotate-0 hover:shadow"
+  // after: the area that reacts to a tap is larger than the visible label.
+  const linkClass = "relative rounded border border-border bg-background/70 px-3 py-1 after:absolute after:-inset-2 transition hover:-translate-y-0.5 hover:rotate-0 hover:shadow"
   return (
-    <li className="relative p-5 flex flex-col sm:flex-row gap-5 transition-transform hover:translate-x-1 bg-card/60">
+    <li className="relative flex flex-col gap-4 p-5 min-[30rem]:flex-row sm:gap-5 transition-transform hover:translate-x-1 bg-card/60">
       <span aria-hidden className="pointer-events-none absolute left-3 top-2 h-6 w-6 bg-[url('@/assets/img/pin.svg')] bg-contain bg-no-repeat" />
       <span aria-hidden className="pointer-events-none absolute right-3 top-2 h-6 w-6 bg-[url('@/assets/img/clip.svg')] bg-contain bg-no-repeat" />
       {project.thumbnail && (
         <img
           src={project.thumbnail}
           alt={`${project.name} thumbnail`}
-          className="h-40 w-full sm:w-64 md:h-44 md:w-72 shrink-0 rounded-md border border-border object-cover shadow"
+          className="aspect-[3/2] w-full shrink-0 self-start rounded-md border border-border object-cover shadow min-[30rem]:w-40 sm:w-64 md:w-72"
           loading="lazy"
           decoding="async"
         />
@@ -45,13 +46,17 @@ function ProjectItem({ project }: { project: Project }) {
             ))}
           </div>
         </div>
-        <p className="text-left text-sm text-muted-foreground whitespace-pre-line">{project.description}</p>
-        <div className="mt-2 flex gap-3 text-sm">
+        <p className="mt-2 text-left text-sm text-muted-foreground whitespace-pre-line">{project.description}</p>
+        <div className="mt-3 flex gap-3 text-sm">
           {project.repo && (
-            <a className={cn(linkClass, "-rotate-1")} href={project.repo} target="_blank" rel="noreferrer">repo</a>
+            <a className={cn(linkClass, "-rotate-1")} href={project.repo} target="_blank" rel="noreferrer">
+              repo<span className="sr-only"> of {project.name}</span>
+            </a>
           )}
           {project.demo && (
-            <a className={cn(linkClass, "rotate-1")} href={project.demo} target="_blank" rel="noreferrer">demo</a>
+            <a className={cn(linkClass, "rotate-1")} href={project.demo} target="_blank" rel="noreferrer">
+              demo<span className="sr-only"> of {project.name}</span>
+            </a>
           )}
         </div>
       </div>
@@ -65,7 +70,7 @@ export function Projects() {
   if (PROJECTS.length === 0) return null
 
   return (
-    <section id="projects" className="mx-auto max-w-6xl scroll-mt-32 px-4 py-16">
+    <section id="projects" className="page-section">
       <h2 className="font-black text-2xl md:text-3xl mb-6">Projects</h2>
       <div className="grid md:grid-cols-1 gap-4 items-start">
         {[...FOLDERS].map(([folder, items], idx) => {
@@ -86,6 +91,7 @@ export function Projects() {
                   className="w-full text-left px-4 py-3 font-semibold border-b border-border flex items-center justify-between transition-transform hover:-translate-y-0.5 hover:shadow"
                   onClick={() => setOpenFolder(open ? null : folder)}
                   aria-expanded={open}
+                  aria-controls={`folder-${folder}`}
                 >
                   <span className="inline-flex items-center gap-2">
                     <span className="select-none">📁</span>
@@ -95,8 +101,9 @@ export function Projects() {
                     {items.length} {items.length === 1 ? "file" : "files"}
                   </span>
                 </button>
-                {/* Opening and closing a folder: the height of the grid row animates from 0fr to 1fr. */}
-                <div className={cn("grid overflow-hidden transition-[grid-template-rows]", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")} id={`folder-${folder}`}>
+                {/* Opening and closing a folder: the height of the grid row animates from 0fr to 1fr.
+                    inert: Tab and screen readers skip the links of a closed folder. */}
+                <div className={cn("grid overflow-hidden transition-[grid-template-rows]", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")} id={`folder-${folder}`} inert={!open}>
                   <div className="min-h-0">
                     <ul className="divide-y divide-border">
                       {items.map((p) => (

@@ -1,6 +1,6 @@
 import * as React from "react"
 import { createPortal } from "react-dom"
-import { Menu, Moon, Sun } from "lucide-react"
+import { Menu, Moon, Sun, X } from "lucide-react"
 import bolt from "@/assets/img/bolt.svg"
 import cassette from "@/assets/img/cassette.svg"
 import cat from "@/assets/img/cat.svg"
@@ -26,7 +26,7 @@ const SECTIONS = [
 // drift sideways. They are small enough to be inlined into the JS at build time (data URI).
 const STRIP = [washi, stickerStar, cassette, stickerHeart, cat, pick, ticket, washi2, tearPaper, starburst, bolt]
 
-const LINK_CLASS = "nav-link px-3 py-2 rounded-md hover:bg-accent/60"
+const LINK_CLASS = "nav-link px-3 py-2.5 rounded-md hover:bg-accent/60"
 
 // Theme switch with five sheets of paper that open one after another. The theme changes while the
 // middle sheet covers the screen, and the overlay is removed after the last sheet has finished.
@@ -112,47 +112,31 @@ function useActiveSection() {
   return active
 }
 
-/** Scrolls smoothly to a section and stops just below the sticky navbar. */
-function scrollToSection(id: string) {
-  const el = document.getElementById(id)
-  if (!el) return
-  const header = document.querySelector("header")
-  const offset = header ? header.offsetHeight + 8 : 0
-  window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - offset, behavior: "smooth" })
-}
-
 export function Navbar() {
   const [menuOpen, setMenuOpen] = React.useState(false)
+  const menuButton = React.useRef<HTMLButtonElement | null>(null)
   const active = useActiveSection()
   const { flip, overlay } = usePageFlipTheme()
 
-  const sectionLink = (id: string, label: string, closeMenu = false) => (
-    <a
-      key={id}
-      href={`#${id}`}
-      className={LINK_CLASS}
-      aria-current={active === id ? "location" : undefined}
-      onClick={(e) => {
-        e.preventDefault()
-        if (closeMenu) setMenuOpen(false)
-        scrollToSection(id)
-      }}
-    >
+  // Plain links: the browser scrolls and moves the keyboard position along, so the next Tab lands
+  // inside the section. The scroll margin in .page-section keeps it clear of the navbar.
+  const sectionLink = (id: string, label: string) => (
+    <a key={id} href={`#${id}`} className={LINK_CLASS} aria-current={active === id ? "location" : undefined} onClick={() => setMenuOpen(false)}>
       {label}
     </a>
   )
 
   return (
-    <header className="sticky top-2 z-50 mx-2 rounded-3xl border border-border overflow-hidden backdrop-blur supports-[backdrop-filter]:bg-background/70 shadow-[0_10px_30px_-15px_rgba(0,0,0,0.35)]">
-      <nav className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-        <a
-          href="#hero"
-          className="flex items-center gap-2 font-black tracking-tight text-xl md:text-2xl"
-          onClick={(e) => {
-            e.preventDefault()
-            scrollToSection("hero")
-          }}
-        >
+    <header
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !menuOpen) return
+        setMenuOpen(false)
+        menuButton.current?.focus()
+      }}
+      className="sticky top-2 z-50 mx-2 rounded-3xl border border-border overflow-hidden backdrop-blur supports-[backdrop-filter]:bg-background/70 shadow-[0_10px_30px_-15px_rgba(0,0,0,0.35)]"
+    >
+      <nav className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 short:py-1">
+        <a href="#hero" className="flex items-center gap-2 py-2 font-black tracking-tight text-xl md:text-2xl">
           {/* Link name for screen readers: "Hilmy. Back to top". The visible text has to be part
               of that name (WCAG 2.5.3), so there is no aria-label. */}
           <img src="/icons/logo-temp.svg" width={28} height={28} alt="" className="h-7 w-7 rounded-sm border border-border bg-card" />
@@ -169,15 +153,15 @@ export function Navbar() {
           </Button>
         </div>
         <div className="md:hidden">
-          <Button variant="ghost" size="icon" aria-label="Open menu" onClick={() => setMenuOpen((v) => !v)}>
-            <Menu className="h-6 w-6" />
+          <Button ref={menuButton} variant="ghost" size="icon" aria-label="Menu" aria-expanded={menuOpen} aria-controls="mobile-menu" onClick={() => setMenuOpen((v) => !v)}>
+            {menuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
           </Button>
         </div>
       </nav>
 
-      <div className="hidden md:block border-t border-border">
+      <div className="hidden md:block short:hidden border-t border-border">
         <div className="relative overflow-hidden">
-          <div className="mx-auto max-w-6xl px-4 py-2 grid grid-flow-col auto-cols-[minmax(72px,1fr)] gap-3">
+          <div className="mx-auto max-w-6xl px-4 py-2 grid grid-flow-col auto-cols-fr gap-3">
             {STRIP.map((src, i) => (
               <span
                 key={i}
@@ -191,9 +175,9 @@ export function Navbar() {
       </div>
 
       {menuOpen && (
-        <div className="md:hidden border-t border-border bg-background">
+        <div id="mobile-menu" className="md:hidden border-t border-border bg-background">
           <div className="mx-auto max-w-6xl px-4 py-3 flex flex-col gap-2">
-            {SECTIONS.map(({ id, label }) => sectionLink(id, label, true))}
+            {SECTIONS.map(({ id, label }) => sectionLink(id, label))}
             <Button variant="outline" onClick={flip} className="mt-2">
               {/* one wrapping span: Button is a flex box with a gap, which would space every direct child */}
               <span>

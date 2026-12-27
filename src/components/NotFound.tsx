@@ -49,7 +49,7 @@ export function NotFound() {
         aria-label="Page not found"
         className="rounded-xl border border-neutral-800 bg-neutral-950 px-4 py-3 font-mono text-[13px] leading-[1.6] text-neutral-200 card-shadow md:text-sm"
       >
-        <p className="break-all">
+        <p className="break-words">
           <span className="text-emerald-300">
             {PROMPT_USER}@{PROMPT_HOST}
           </span>
@@ -57,13 +57,13 @@ export function NotFound() {
           <span className="text-sky-300">~</span>
           <span className="text-neutral-500">$</span> cd {path}
         </p>
-        <p className="break-all text-rose-300">bash: cd: {path}: No such file or directory</p>
+        <p className="break-words text-rose-300">bash: cd: {path}: No such file or directory</p>
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="text-neutral-500">Page not found.</span>
+          <span className="text-neutral-400">Page not found.</span>
           <button
             type="button"
             onClick={goHome}
-            className="rounded px-2 py-0.5 text-xs text-neutral-300 ring-1 ring-neutral-700 transition-colors hover:bg-neutral-800 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+            className="h-7 rounded px-2.5 text-xs text-neutral-300 pointer-coarse:h-9 ring-1 ring-neutral-700 transition-colors hover:bg-neutral-800 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
           >
             cd ~
           </button>

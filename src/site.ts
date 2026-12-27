@@ -7,7 +7,6 @@ export type Social = {
   github?: string
   linkedin?: string
   instagram?: string
-  facebook?: string
 }
 
 // Domain that is also used in the examples of the terminal's network commands (dig, whois, ping).
@@ -19,5 +18,4 @@ export const SOCIALS: Social = {
   github: "https://github.com/hilmyah",
   linkedin: "https://www.linkedin.com/in/hilmyah/",
   instagram: "https://www.instagram.com/hlmydr/",
-  facebook: "https://www.facebook.com/andra.794636",
 }

@@ -53,14 +53,14 @@ export function Terminal() {
   const terminal = useTerminalWindow(sectionRef)
 
   return (
-    <section ref={sectionRef} id="terminal" className="relative mx-auto max-w-6xl scroll-mt-32 px-4 py-16">
+    <section ref={sectionRef} id="terminal" className="page-section relative">
       <Reveal>
         <h2 className="font-black text-2xl md:text-3xl mb-6 underline-scribble inline-block">Terminal</h2>
       </Reveal>
       {typeof terminal === "object" ? (
         <terminal.Window />
       ) : (
-        <div className="min-h-[calc(26rem+82px)]">
+        <div className="terminal-size">
           {terminal === "failed" && (
             <p className="text-sm text-muted-foreground">The terminal could not be loaded. Refresh the page to try again.</p>
           )}

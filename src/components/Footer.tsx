@@ -12,20 +12,22 @@ import tree from "@/assets/img/tree.svg"
 import { PROFILE, SOCIALS } from "@/data"
 import { cn } from "@/lib/utils"
 
-// Decorative images behind the footer. Images this small are inlined into the JS file at build time
-// (data URI), so they need no request of their own.
+// Decorative images around the footer text. Images this small are inlined into the JS file at build
+// time (data URI), so they need no request of their own.
+// They keep to the parts without text. The bottom right corner stays empty, because the back to top
+// button covers it at the end of the page.
 const DECORATIONS = [
-  [clouds, "left-6 top-4 h-16 opacity-60"],
-  [mountain, "right-6 bottom-6 h-20 opacity-60"],
-  [tree, "left-6 bottom-6 h-16 opacity-70"],
-  [photo, "right-1/3 top-3 h-16 rotate-2 opacity-90"],
-  [bread, "left-1/2 bottom-4 -translate-x-1/2 h-12 -rotate-6 opacity-95"],
-  [flower, "right-28 top-6 h-12 rotate-3 opacity-95"],
-  [milk, "right-1/4 bottom-12 h-12 -rotate-2 opacity-90"],
-  [coffee, "left-24 top-8 h-12 opacity-90"],
-  [toast, "left-10 bottom-10 h-12 rotate-3 opacity-95"],
-  [pencil, "left-1/3 top-4 h-16 opacity-95"],
-  [tapeImage, "left-1/2 top-0 -translate-x-1/2 h-8 opacity-70"],
+  [tapeImage, "left-1/2 top-0 -translate-x-1/2 h-6 opacity-70"],
+  [mountain, "left-4 bottom-4 h-14 opacity-60 lg:h-16"],
+  [tree, "left-28 bottom-4 h-14 opacity-70 lg:left-32 lg:h-16"],
+  [flower, "hidden right-8 top-6 h-12 rotate-3 opacity-95 lg:block"],
+  [coffee, "hidden right-24 top-7 h-12 opacity-90 lg:block"],
+  [clouds, "hidden right-44 top-4 h-12 opacity-60 lg:block"],
+  [photo, "hidden right-[22rem] top-4 h-16 rotate-2 opacity-90 lg:block"],
+  [pencil, "hidden right-[29rem] top-4 h-16 rotate-6 opacity-95 lg:block"],
+  [toast, "hidden left-48 bottom-4 h-12 rotate-3 opacity-95 xl:block"],
+  [milk, "hidden right-52 bottom-5 h-12 -rotate-2 opacity-90 xl:block"],
+  [bread, "hidden right-64 bottom-5 h-10 -rotate-6 opacity-95 xl:block"],
 ] as const
 
 // Each social link is taped on at a slight angle, with the tape on a different corner.
@@ -33,7 +35,6 @@ const LINKS = [
   { label: "GitHub", href: SOCIALS.github, tilt: "-rotate-1", tape: "-right-2 -top-2" },
   { label: "LinkedIn", href: SOCIALS.linkedin, tilt: "rotate-1", tape: "-left-2 -bottom-2" },
   { label: "Instagram", href: SOCIALS.instagram, tilt: "-rotate-2", tape: "-right-2 -bottom-2" },
-  { label: "Facebook", href: SOCIALS.facebook, tilt: "rotate-1", tape: "-right-2 -top-2" },
   { label: "Email", href: SOCIALS.email && `mailto:${SOCIALS.email}`, tilt: "rotate-2", tape: "-left-2 -top-2" },
 ]
 
@@ -45,9 +46,9 @@ export function Footer() {
           <img key={position} src={src} className={cn("absolute", position)} alt="" loading="lazy" decoding="async" />
         ))}
       </div>
-      <div className="relative z-10 mx-auto max-w-6xl px-4 py-10">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex flex-wrap items-center gap-3">
+      <div className="relative z-10 mx-auto max-w-6xl px-4 pb-24 pt-10 lg:pb-10">
+        <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
+          <div className="flex flex-wrap items-center justify-center gap-3">
             {LINKS.map(({ label, href, tilt, tape }) => {
               if (!href) return null
               const external = !href.startsWith("mailto:")
@@ -58,7 +59,7 @@ export function Footer() {
                   target={external ? "_blank" : undefined}
                   rel={external ? "noreferrer" : undefined}
                   className={cn(
-                    "relative rounded-md border border-border bg-background/70 px-3 py-1 text-sm font-medium transition-transform hover:-translate-y-1 hover:rotate-0 hover:shadow hover:bg-accent/60",
+                    "relative inline-flex items-center rounded-md border border-border bg-background px-3 py-1 text-sm font-medium transition-transform hover:-translate-y-1 hover:rotate-0 hover:shadow hover:bg-accent pointer-coarse:min-h-11",
                     tilt
                   )}
                 >
@@ -71,7 +72,7 @@ export function Footer() {
           </div>
         </div>
         <p className="mt-6 text-center text-2xl md:text-3xl italic font-handwriting -rotate-1">I yearn for meaningful work and genuine connections.</p>
-        <p className="mt-4 text-center text-sm text-muted-foreground">
+        <p className="mt-4 text-center text-sm text-neutral-600">
           <span className="inline-block rounded-md ghibli-pill px-2 py-1">
             © {new Date().getFullYear()} {PROFILE.name} · brewed with coffee and late-night commits.
           </span>

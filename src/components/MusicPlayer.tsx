@@ -181,31 +181,30 @@ function Player({ minimal = false }: PlayerProps) {
   const percent = state.duration > 0 ? Math.min(100, (state.progress / state.duration) * 100) : 0
 
   return (
-    <Card className="overflow-hidden card-shadow">
-      <CardHeader className="flex flex-col gap-4">
-        <div className="grid gap-6 md:grid-cols-[220px_1fr]">
-          <div className="space-y-4">
-            {/* The record (.vinyl) slides out from behind the cover and spins while a song is playing. */}
-            <div className="relative">
-              <span aria-hidden className="vinyl" data-playing={state.playing} />
-              <div className={`relative z-10 aspect-square overflow-hidden rounded-md border border-border bg-muted ${state.playing ? "animate-wobble-soft shadow-lg" : ""}`}>
-                <img src={song.albumArt} alt="current album art" className="h-full w-full object-cover" />
-                <span aria-hidden className="pointer-events-none absolute -left-1 -top-1 h-4 w-10 bg-[url('@/assets/img/tape.svg')] bg-contain bg-no-repeat" />
-                <span aria-hidden className="pointer-events-none absolute -right-1 -top-1 h-4 w-10 rotate-6 bg-[url('@/assets/img/tape.svg')] bg-contain bg-no-repeat" />
-                <span aria-hidden className="absolute right-3 top-3 h-16 w-0.5 bg-black/50 origin-top rotate-12 rounded-full" />
-              </div>
+    // @container: the sizes below follow the width of the player itself, not of the screen.
+    <Card className="@container min-w-0 overflow-hidden card-shadow">
+      <CardHeader>
+        <div className="grid grid-cols-[32%_minmax(0,1fr)] items-center gap-4 @md:grid-cols-[40%_minmax(0,1fr)] @md:gap-6">
+          {/* The record (.vinyl) slides out from behind the cover and spins while a song is playing. */}
+          <div className="relative">
+            <span aria-hidden className="vinyl" data-playing={state.playing} />
+            <div className={`relative z-10 aspect-square overflow-hidden rounded-md border border-border bg-muted ${state.playing ? "animate-wobble-soft shadow-lg" : ""}`}>
+              <img src={song.albumArt} alt="current album art" className="h-full w-full object-cover" />
+              <span aria-hidden className="pointer-events-none absolute -left-1 -top-1 h-2 w-5 bg-[url('@/assets/img/tape.svg')] bg-contain bg-no-repeat @md:h-4 @md:w-10" />
+              <span aria-hidden className="pointer-events-none absolute -right-1 -top-1 h-2 w-5 rotate-6 bg-[url('@/assets/img/tape.svg')] bg-contain bg-no-repeat @md:h-4 @md:w-10" />
+              <span aria-hidden className="absolute right-[6%] top-[6%] h-[28%] w-0.5 bg-black/50 origin-top rotate-12 rounded-full" />
             </div>
           </div>
-          <div className="min-w-0 self-center">
+          <div className="min-w-0">
             {!minimal && (
               <>
-                <div className="relative inline-block -rotate-1 rounded-md border border-border bg-accent/40 px-3 py-2 shadow">
-                  <p className="font-handwriting text-lg md:text-2xl italic leading-snug" aria-live="polite">
+                <div className="relative inline-block -rotate-1 rounded-md border border-border bg-accent/40 px-3 py-1.5 shadow @md:py-2">
+                  <p className="font-handwriting text-base italic leading-snug @md:text-lg @lg:text-2xl" aria-live="polite">
                     {song.lyric?.trim() ? `“${song.lyric}”` : "Speak your mind, and let the music play."}
                   </p>
                 </div>
                 <div className="mt-3 flex items-end gap-3">
-                  <div className="hidden md:flex items-end gap-1" aria-hidden>
+                  <div className="hidden items-end gap-1 @md:flex" aria-hidden>
                     {[0, 100, 200, 300, 400].map((delay) => (
                       <span key={delay} className="eq-bar">
                         <span className={state.playing ? "animate-eq" : undefined} style={{ animationDelay: `${delay}ms` }} />
@@ -213,8 +212,8 @@ function Player({ minimal = false }: PlayerProps) {
                     ))}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <ScrollingText text={song.title} className="max-w-[260px] md:max-w-[420px] text-2xl md:text-3xl font-black" />
-                    <ScrollingText text={song.artist} className="max-w-[260px] md:max-w-[420px] text-base md:text-lg text-muted-foreground" />
+                    <ScrollingText text={song.title} className="text-xl font-black @lg:text-2xl" />
+                    <ScrollingText text={song.artist} className="text-sm text-muted-foreground @md:text-base" />
                   </div>
                 </div>
               </>
@@ -239,7 +238,7 @@ function Player({ minimal = false }: PlayerProps) {
           {!minimal && <span className="w-10 text-xs tabular-nums text-right">{formatTime(state.duration)}</span>}
         </div>
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex items-center gap-1 @md:gap-2 pointer-coarse:mx-auto pointer-coarse:gap-2">
             {SINGLE_TRACK ? (
               <ShuffleHint />
             ) : (
@@ -276,12 +275,12 @@ function Player({ minimal = false }: PlayerProps) {
               <Repeat className="h-5 w-5" />
             </Button>
           </div>
-          <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+          {/* Not on touch screens: iPhones and iPads ignore the volume of a web page, and phones have volume keys. */}
+          <div className="flex min-w-0 flex-1 items-center justify-end gap-2 pointer-coarse:hidden">
             {!minimal && (
               <>
                 <Volume2 className="h-4 w-4 shrink-0" />
-                <input
-                  type="range"
+                <Slider
                   min={0}
                   max={1}
                   step={0.01}
@@ -291,7 +290,8 @@ function Player({ minimal = false }: PlayerProps) {
                     setState((s) => ({ ...s, volume }))
                   }}
                   aria-label="Volume"
-                  className="h-2 w-full min-w-10 max-w-28 cursor-pointer rounded-full bg-muted"
+                  className="seek-fill min-w-10 max-w-28"
+                  style={{ "--p": `${state.volume * 100}%` } as React.CSSProperties}
                 />
               </>
             )}

@@ -101,7 +101,7 @@ export const TOOLS: Tool[] = [
   { name: "Windows", icon: "windows" },
   { name: "VS Code", icon: "vscode" },
   { name: "Git", icon: "git" },
-  { name: "Github", icon: "github" },
+  { name: "GitHub", icon: "github" },
   { name: "Docker", icon: "docker" },
   { name: "MySQL", icon: "mysql" },
   { name: "MariaDB", icon: "mariadb" },
@@ -110,7 +110,7 @@ export const TOOLS: Tool[] = [
   { name: "Nginx", icon: "nginx" },
   { name: "VirtualBox", icon: "virtualbox" },
   { name: "VMware", icon: "vmware" },
-  { name: "Mikrotik", icon: "mikrotik" },
+  { name: "MikroTik", icon: "mikrotik" },
   { name: "Plesk", icon: "plesk" },
   { name: "Cloudflare", icon: "cloudflare" },
 ]

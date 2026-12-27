@@ -29,7 +29,7 @@ export default function prerenderPage(app: ReactElement) {
       description: `${PROFILE.role}. ${PROFILE.tagline.replaceAll(" • ", ", ")}.`,
       image: new URL(PROFILE.photo.src, SITE_URL).href,
       url: SITE_URL,
-      sameAs: [SOCIALS.github, SOCIALS.linkedin, SOCIALS.instagram, SOCIALS.facebook].filter(Boolean),
+      sameAs: [SOCIALS.github, SOCIALS.linkedin, SOCIALS.instagram].filter(Boolean),
     },
   }
 

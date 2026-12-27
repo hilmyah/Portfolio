@@ -10,7 +10,7 @@ import { usePauseOffscreen } from "@/lib/usePauseOffscreen"
 const STICKER_EMOJIS = ["💻", "☕", "🎸", "📚", "🎬", "🧥", "🎵", "⛰️", "🥐", "🚴", "✂️"]
 
 // Bump the version in this key when the data shape changes, so old layouts are no longer used.
-const STORAGE_KEY = "heroStickerInstances:v10"
+const STORAGE_KEY = "heroStickerInstances:v11"
 
 type Sticker = {
   id: number
@@ -29,9 +29,9 @@ type Side = "top" | "right" | "bottom" | "left"
 type Range = readonly [number, number]
 
 const MAX_ATTEMPTS = 64
-const MIN_DISTANCE_PCT = 7 // minimum distance between stickers, in percent of the column size
+const MIN_DISTANCE_PCT = 13 // minimum distance between stickers, in percent of the photo box
 const EDGE_PADDING = 12 // px from the corners of the photo card
-const OUTSIDE_DISTANCE: Range = [12, 22] // px outside the card edge
+const OUTSIDE_DISTANCE: Range = [6, 14] // px outside the card edge
 const EDGE_OFFSET: Range = [-4, 4] // px from the card edge, for stickers that sit on the edge
 const TANGENT_JITTER: Range = [-14, 14]
 const ROTATE: Range = [-9, 9]
@@ -89,7 +89,7 @@ function pointNear(card: DOMRect, side: Side): { x: number; y: number; outside: 
   }
 }
 
-function generateLayout(column: DOMRect, card: DOMRect): Sticker[] {
+function generateLayout(box: DOMRect, card: DOMRect): Sticker[] {
   const emojis = shuffle(STICKER_EMOJIS)
   const sides = shuffle(emojis.map((_, i): Side => (["top", "right", "bottom", "left"] as const)[i % 4]))
   const placed: Sticker[] = []
@@ -101,8 +101,8 @@ function generateLayout(column: DOMRect, card: DOMRect): Sticker[] {
       const candidate: Sticker = {
         id,
         emoji,
-        topPct: ((y - column.top) / column.height) * 100,
-        leftPct: ((x - column.left) / column.width) * 100,
+        topPct: ((y - box.top) / box.height) * 100,
+        leftPct: ((x - box.left) / box.width) * 100,
         rotateDeg: random(ROTATE),
         scale: random(outside ? SCALE_OUTSIDE : SCALE_EDGE),
         z: 20,
@@ -118,8 +118,8 @@ function generateLayout(column: DOMRect, card: DOMRect): Sticker[] {
       sticker ?? {
         id,
         emoji,
-        topPct: ((card.top - column.top) / column.height) * 100 - 6 + random([-3, 3]),
-        leftPct: ((card.left - column.left) / column.width) * 100 - 6 + random([-3, 3]),
+        topPct: random([-6, 0]),
+        leftPct: random([-6, 0]),
         rotateDeg: random([-6, 6]),
         scale: 1,
         z: 20,
@@ -171,11 +171,11 @@ function useTilt(area: React.RefObject<HTMLDivElement | null>, card: React.RefOb
 
 export function Hero() {
   const [stickers, setStickers] = React.useState<Sticker[]>([])
-  const columnRef = React.useRef<HTMLDivElement | null>(null)
+  const boxRef = React.useRef<HTMLDivElement | null>(null)
   const cardRef = React.useRef<HTMLDivElement | null>(null)
   const sectionRef = React.useRef<HTMLElement | null>(null)
   const photoRef = React.useRef<HTMLImageElement | null>(null)
-  useTilt(columnRef, cardRef)
+  useTilt(boxRef, cardRef)
   usePauseOffscreen(sectionRef)
 
   // The photo finished loading before the page was shown (fast connection or cache): it is painted
@@ -192,8 +192,8 @@ export function Hero() {
     }
     // The card size is only final after the first frame has been laid out.
     const frame = requestAnimationFrame(() => {
-      if (!columnRef.current || !cardRef.current) return
-      const layout = generateLayout(columnRef.current.getBoundingClientRect(), cardRef.current.getBoundingClientRect())
+      if (!boxRef.current || !cardRef.current) return
+      const layout = generateLayout(boxRef.current.getBoundingClientRect(), cardRef.current.getBoundingClientRect())
       setStickers(layout)
       saveLayout(layout)
     })
@@ -201,13 +201,14 @@ export function Hero() {
   }, [])
 
   return (
-    <section ref={sectionRef} id="hero" className="relative mx-auto max-w-6xl px-4 py-10 md:py-16">
-      <div className="grid gap-8 lg:grid-cols-2 items-start">
-        <div className="relative" ref={columnRef}>
+    <section ref={sectionRef} id="hero" className="relative mx-auto max-w-6xl scroll-mt-32 px-4 pb-10 pt-14 md:py-16 short:py-10">
+      <div className="grid grid-cols-1 items-center gap-12 md:grid-cols-2 md:gap-8">
+        {/* Same size as the photo. Sticker positions are percentages of this box, so the stickers stay
+            at the edge of the photo when the window is resized or the phone is turned. */}
+        <div ref={boxRef} className="relative mx-auto w-[min(18rem,76vw)] lg:w-80 short:w-44">
           <div
             ref={cardRef}
-            className="hero-tilt relative z-10 mx-auto aspect-[7/9] w-72 md:w-80 rounded-[12px] border border-border bg-muted overflow-hidden shadow-[0_25px_50px_-12px_rgb(0_0_0_/_45%)] rotate-[-2deg]"
-            aria-label="Portrait of Hilmy Adhyandra Hamzah"
+            className="hero-tilt relative z-10 aspect-[7/9] w-full rounded-[12px] border border-border bg-muted overflow-hidden shadow-[0_25px_50px_-12px_rgb(0_0_0_/_45%)] rotate-[-2deg]"
           >
             <img
               ref={photoRef}
@@ -223,7 +224,7 @@ export function Hero() {
               onError={(e) => heroPhotoLoaded(e.currentTarget)}
             />
             <div className="absolute inset-0 bg-[url('@/assets/img/paper-texture.svg')] opacity-20 mix-blend-overlay" />
-            <div className="absolute left-2 top-2 rotate-6 bg-yellow-200 px-3 py-1 text-sm shadow border border-yellow-300 text-black">hello!</div>
+            <div className="absolute left-2 top-2 rotate-6 bg-yellow-200 px-3 py-1 text-sm shadow border border-yellow-300 text-black short:px-1.5 short:py-0 short:text-xs">hello!</div>
             <div className="pointer-events-none absolute -right-4 top-6 h-10 w-10 rotate-6 bg-[url('@/assets/img/clip.svg')] bg-contain bg-no-repeat opacity-80" />
             <span aria-hidden className="absolute -left-3 -bottom-3 h-10 w-24 rotate-[-4deg] bg-[url('@/assets/img/washi.svg')] bg-contain bg-no-repeat opacity-80" />
           </div>
@@ -257,9 +258,7 @@ export function Hero() {
           </div>
         </div>
 
-        <div className="space-y-6">
-          <MusicPlayer />
-        </div>
+        <MusicPlayer />
       </div>
     </section>
   )

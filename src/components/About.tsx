@@ -62,7 +62,7 @@ export function About() {
   const iconFor = useToolIcons()
 
   return (
-    <section ref={sectionRef} id="about" className="relative scroll-mt-32 mx-auto max-w-6xl px-4 py-16">
+    <section ref={sectionRef} id="about" className="page-section relative">
       <div className="grid gap-8 md:grid-cols-[1.2fr_1fr] items-start">
         <Reveal className="relative">
           <div className="rounded-xl border border-border bg-card p-6 card-shadow relative">
@@ -73,14 +73,14 @@ export function About() {
             <p className="mt-3 italic">{ABOUT.motto}</p>
             <span aria-hidden className="absolute -right-3 -top-2 h-7 w-7 bg-[url('@/assets/img/pixel-heart.svg')] bg-contain bg-no-repeat animate-bob" />
             <span aria-hidden className="absolute right-8 -bottom-3 h-7 w-7 bg-[url('@/assets/img/pacman.svg')] bg-contain bg-no-repeat animate-bob" />
-            <span aria-hidden className="absolute -right-5 bottom-5 h-10 w-16 bg-[url('@/assets/img/redhood.svg')] bg-contain bg-no-repeat animate-drift" />
+            <span aria-hidden className="absolute -top-6 right-6 h-10 w-16 bg-[url('@/assets/img/redhood.svg')] bg-contain bg-no-repeat animate-drift" />
           </div>
 
-          <div className="absolute -top-6 -left-4 rotate-[-3deg] rounded-md border border-yellow-300 bg-yellow-100 px-3 py-2 text-sm shadow text-black">Keep learning • Stay kind</div>
+          <div className="absolute -top-6 -left-2 xl:-left-4 rotate-[-3deg] rounded-md border border-yellow-300 bg-yellow-100 px-3 py-2 text-sm shadow text-black">Keep learning • Stay kind</div>
         </Reveal>
 
         <Reveal className="relative" delay={140}>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap justify-center gap-3 md:justify-start">
             {TOOLS.map((tool, i) => (
               <Tooltip key={tool.name} content={<div><span className="font-semibold">{tool.name}</span></div>}>
                 {/* .tool-pop: the icons appear one after another once this section is visible */}

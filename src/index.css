@@ -4,6 +4,8 @@
 @import "@fontsource/patrick-hand/400.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Very low screens: phones held sideways. */
+@custom-variant short (@media (max-height: 31rem));
 
 @theme inline {
   --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
@@ -64,7 +66,7 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --ring: oklch(0.556 0 0);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -98,7 +100,7 @@
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 18%);
   --input: oklch(1 0 0 / 22%);
-  --ring: oklch(0.556 0 0);
+  --ring: oklch(0.708 0 0);
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
@@ -121,6 +123,20 @@
   html {
     scroll-behavior: smooth;
   }
+  /* Every size on the page is in rem, so this enlarges the whole layout on very wide monitors. */
+  @media (min-width: 125rem) {
+    html { font-size: 125%; }
+  }
+  @media (min-width: 200rem) {
+    html { font-size: 150%; }
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-sans);
@@ -129,6 +145,14 @@
   #root {
     position: relative;
     z-index: 1;
+  }
+}
+
+@layer components {
+  /* The sections below the hero. The scroll margin keeps a section clear of the sticky navbar when a
+     menu link jumps to it. */
+  .page-section {
+    @apply mx-auto max-w-6xl scroll-mt-20 px-4 py-10 md:scroll-mt-32 md:py-16 short:scroll-mt-14 short:py-8;
   }
 }
 
@@ -145,8 +169,8 @@
     backdrop-filter: saturate(1.05) blur(2px);
   }
   .dark .ghibli-pill {
-    background: linear-gradient(180deg, oklch(0.6 0.055 225 / .95) 0%, oklch(0.68 0.055 230 / .95) 100%);
-    border: 1px solid oklch(0.7 0.055 225 / .65);
+    background: linear-gradient(180deg, oklch(0.4 0.05 225 / .95) 0%, oklch(0.46 0.05 230 / .95) 100%);
+    border: 1px solid oklch(0.6 0.055 225 / .65);
     box-shadow:
       0 10px 26px -14px rgba(0,0,0,.7),
       inset 0 1px 0 rgba(255,255,255,.08);
@@ -180,23 +204,22 @@
 .animate-drift { animation: driftX 50s ease-in-out infinite; }
 
 /* Emoji stickers around the photo (Hero.tsx). Position, rotation, scale and duration of each
-   sticker are set in its inline style. translate -100% -100% equals the position in the old version
-   (-50% from the Tailwind class plus -50% from transform), so saved sticker layouts stay in the
-   same place. The movement uses the translate and rotate properties (not transform), so it does not
-   overwrite the base rotation and scale. On hover, --scale from the class replaces --base-scale
+   sticker are set in its inline style; translate -50% -50% centers it on that position. The movement
+   uses the translate and rotate properties (not transform), so it does not overwrite the base
+   rotation and scale. On hover, --scale from the class replaces --base-scale
    from the inline style. */
 .sticker {
-  translate: -100% -100%;
+  translate: -50% -50%;
   transform: rotate(var(--rot, 0deg)) scale(var(--scale, var(--base-scale, 1)));
 }
 @keyframes bobSticker {
-  0%, 10%, 20%, 30%, 40%, 50%, 60%, 70%, 80%, 90%, 100% { translate: -100% -100%; rotate: 0deg; }
-  5%, 15%, 25%, 35%, 45%, 55%, 65%, 75%, 85%, 95% { translate: -100% calc(-100% - 6px); rotate: 1deg; }
+  0%, 10%, 20%, 30%, 40%, 50%, 60%, 70%, 80%, 90%, 100% { translate: -50% -50%; rotate: 0deg; }
+  5%, 15%, 25%, 35%, 45%, 55%, 65%, 75%, 85%, 95% { translate: -50% calc(-50% - 6px); rotate: 1deg; }
 }
 .animate-bob-sticker { animation: bobSticker 60s ease-in-out infinite; }
 @keyframes driftSticker {
-  0%, 10%, 20%, 30%, 40%, 50%, 60%, 70%, 80%, 90%, 100% { translate: -100% -100%; }
-  5%, 15%, 25%, 35%, 45%, 55%, 65%, 75%, 85%, 95% { translate: calc(-100% + 8px) -100%; }
+  0%, 10%, 20%, 30%, 40%, 50%, 60%, 70%, 80%, 90%, 100% { translate: -50% -50%; }
+  5%, 15%, 25%, 35%, 45%, 55%, 65%, 75%, 85%, 95% { translate: calc(-50% + 8px) -50%; }
 }
 .animate-drift-sticker { animation: driftSticker 50s ease-in-out infinite; }
 
@@ -223,11 +246,11 @@
 }
 .dark .tool-shadow { background: var(--color-neutral-100); }
 .tool-shadow-rest {
-  filter: drop-shadow(0 2px 0 rgba(0,0,0,.05)) drop-shadow(0 18px 28px rgba(0,0,0,.18));
+  filter: drop-shadow(0 2px 0 rgba(0,0,0,.05)) drop-shadow(0 6px 8px rgba(0,0,0,.12));
   animation-name: toolShadowRest;
 }
 .tool-shadow-lift {
-  filter: drop-shadow(0 3px 0 rgba(0,0,0,.08)) drop-shadow(0 22px 36px rgba(0,0,0,.24));
+  filter: drop-shadow(0 3px 0 rgba(0,0,0,.08)) drop-shadow(0 10px 14px rgba(0,0,0,.16));
   opacity: 0;
   animation-name: toolShadowLift;
 }
@@ -255,7 +278,7 @@
    (18px minus the shift) is exactly the same as animating the height from 8px to 18px, but the
    compositor can run a shift. One cycle is 0.8 seconds; the delay of each bar is set inline. */
 .eq-bar { display: inline-block; width: 4px; height: 18px; border-radius: 2px; overflow: hidden; }
-.eq-bar > span { display: block; height: 100%; border-radius: inherit; background: oklch(0.35 0 0); translate: 0 8px; }
+.eq-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--muted-foreground); translate: 0 8px; }
 .eq-bar > .animate-eq { animation: eq 8s ease-in-out infinite; }
 @keyframes eq {
   0%, 10%, 20%, 30%, 40%, 50%, 60%, 70%, 80%, 90%, 100% { translate: 0 10px; }
@@ -404,7 +427,13 @@ html.is-scrolling :is(.animate-bob, .animate-drift, .animate-bob-sticker, .anima
 html.is-scrolling .underline-scribble::after { animation-play-state: paused !important; }
 
 /* ---------------------------------------------------------------- terminal (TerminalWindow.tsx)
-   The window appears as a title bar, then its content opens downward. */
+   --screen and --bar are the heights of the output area and of the row of suggestions. .terminal-size
+   is the whole window; Terminal.tsx reserves the same space before the window has loaded. */
+#terminal { --screen: 26rem; --bar: 2.5rem; }
+@media (pointer: coarse) { #terminal { --bar: 3rem; } }
+@media (max-height: 31rem) { #terminal { --screen: 14rem; } }
+.terminal-size { min-height: calc(2.5rem + var(--screen) + var(--bar) + 2px); }
+/* The window appears as a title bar, then its content opens downward. */
 .terminal-window {
   opacity: 0;
   transform: translateY(26px) scale(.96);
@@ -439,7 +468,7 @@ html.is-scrolling .underline-scribble::after { animation-play-state: paused !imp
 @keyframes terminalBlink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
 /* scan lines, vignette and a faint phosphor glow on the terminal screen */
 .terminal-crt {
-  position: absolute; inset: 0 0 2.5rem 0; z-index: 1; pointer-events: none;
+  position: absolute; inset: 0 0 var(--bar) 0; z-index: 1; pointer-events: none;
   background:
     repeating-linear-gradient(to bottom, rgba(255,255,255,.03) 0 1px, transparent 1px 3px),
     radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(0,0,0,.4) 100%);
@@ -447,16 +476,15 @@ html.is-scrolling .underline-scribble::after { animation-play-state: paused !imp
 .terminal-glow { text-shadow: 0 0 7px color-mix(in srgb, currentColor 32%, transparent); }
 
 /* ---------------------------------------------------------------- music player (MusicPlayer.tsx)
-   The played part of the seek bar uses the album cover gradient (src/assets/img/album1.svg), the
-   rest is gray. --p (percentage) is set inline from the progress of the song. */
+   The filled part of the seek and volume bars uses the album cover gradient
+   (src/assets/img/album1.svg), the rest is gray. --p (percentage) is set inline. */
 .seek-fill {
-  --seek-from: #b5c0ff;
-  --seek-to: #ffd6e0;
-  background:
+  --fill:
     linear-gradient(to right, transparent var(--p, 0%), var(--color-muted) var(--p, 0%)),
-    linear-gradient(to right, var(--seek-from), var(--seek-to));
+    linear-gradient(to right, #b5c0ff, #ffd6e0);
 }
-.seek-fill::-moz-range-track { background: transparent; }
+.seek-fill::-webkit-slider-runnable-track { background: var(--fill); }
+.seek-fill::-moz-range-track { background: var(--fill); }
 
 /* The record that slides out from behind the cover and spins while a song is playing. */
 .vinyl {
@@ -472,9 +500,7 @@ html.is-scrolling .underline-scribble::after { animation-play-state: paused !imp
   animation: vinylSpin 26s linear infinite; /* 10 cycles per iteration, see the animation notes above */
   animation-play-state: paused;
 }
-.vinyl[data-playing="true"] { translate: 20% 0; animation-play-state: running; }
-/* Single column (small screens): the cover fills the card, so the record only peeks into the card padding. */
-@media (max-width: 767px) { .vinyl[data-playing="true"] { translate: 11% 0; } }
+.vinyl[data-playing="true"] { translate: 17% 0; animation-play-state: running; }
 /* Dark theme: a thin edge keeps the record from disappearing on the dark card. */
 .dark .vinyl { box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 12px 28px -12px rgba(0,0,0,.8); }
 @keyframes vinylSpin { to { rotate: 3600deg; } }

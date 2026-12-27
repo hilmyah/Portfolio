@@ -13,7 +13,7 @@ type Entry = {
 
 const TONE_CLASS: Record<Tone, string> = {
   default: "text-neutral-200",
-  muted: "text-neutral-500",
+  muted: "text-neutral-400",
   accent: "text-amber-300",
   success: "text-emerald-300",
   error: "text-rose-300",
@@ -44,7 +44,9 @@ function Prompt() {
 function OutputLine({ line }: { line: TerminalLine }) {
   const className = cn("whitespace-pre-wrap break-words", TONE_CLASS[line.tone ?? "default"])
   if (!line.text) return <div className="h-[1.5em]" aria-hidden />
-  if (!line.href) return <div className={className}>{line.text}</div>
+  // On narrow screens, the wrapped part of an indented line keeps its indent.
+  const indent = Math.min(line.text.search(/\S|$/), 8)
+  if (!line.href) return <div className={className} style={indent ? { paddingLeft: `${indent}ch`, textIndent: `-${indent}ch` } : undefined}>{line.text}</div>
   const external = !line.href.startsWith("mailto:")
   return (
     <div className={className}>
@@ -241,8 +243,8 @@ export function TerminalWindow() {
   }
 
   return (
-    // min-height reserves the opened size (26rem body + two 40px bars + 2px border), so nothing below shifts
-    <div ref={windowRef} className="terminal-window relative min-h-[calc(26rem+82px)]" data-open={phase !== "closed"}>
+    // terminal-size reserves the opened size, so nothing below shifts
+    <div ref={windowRef} className="terminal-window terminal-size relative" data-open={phase !== "closed"}>
       <span aria-hidden className="pointer-events-none absolute -left-2 -top-2 z-10 h-5 w-14 -rotate-6 bg-[url('@/assets/img/tape.svg')] bg-contain bg-no-repeat" />
       <span aria-hidden className="pointer-events-none absolute -right-2 -top-2 z-10 h-5 w-14 rotate-6 bg-[url('@/assets/img/tape.svg')] bg-contain bg-no-repeat" />
 
@@ -263,7 +265,7 @@ export function TerminalWindow() {
             <div
               ref={scrollRef}
               onClick={focusInput}
-              className="terminal-glow h-[26rem] cursor-text overflow-y-auto px-4 py-3 font-mono text-[13px] leading-[1.5] md:text-sm"
+              className="terminal-glow h-(--screen) cursor-text overflow-y-auto px-4 py-3 font-mono text-[13px] leading-[1.5] md:text-sm"
             >
               <div role="log" aria-live="polite" aria-label="Terminal output">
                 {entries.map((entry) => (
@@ -303,7 +305,8 @@ export function TerminalWindow() {
                   onKeyDown={onKeyDown}
                   readOnly={busy}
                   className={cn(
-                    "min-w-0 flex-1 bg-transparent text-neutral-100 outline-none placeholder:text-neutral-600",
+                    // 16px on touch screens: iPhones zoom the page in when a smaller input gets the focus.
+                    "min-w-0 flex-1 bg-transparent text-neutral-100 outline-none placeholder:text-neutral-400 pointer-coarse:text-base",
                     busy ? "caret-transparent" : "caret-amber-300"
                   )}
                   placeholder={busy ? "" : "help"}
@@ -315,17 +318,17 @@ export function TerminalWindow() {
                 />
               </label>
             </div>
-            <div className="flex h-10 items-center gap-1.5 overflow-x-auto border-t border-neutral-800 bg-neutral-900 px-3 [scrollbar-width:none]">
+            <div className="flex h-(--bar) items-center gap-1.5 overflow-x-auto border-t border-neutral-800 bg-neutral-900 px-3 [scrollbar-width:none]">
               {busy ? (
                 <button
                   type="button"
                   onClick={() => running.current?.abort()}
-                  className="shrink-0 rounded px-2 py-0.5 font-mono text-xs text-rose-300 ring-1 ring-rose-400/40 transition-colors hover:bg-rose-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
+                  className="h-7 shrink-0 rounded px-2.5 font-mono text-xs text-rose-300 pointer-coarse:h-9 ring-1 ring-rose-400/40 transition-colors hover:bg-rose-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
                 >
                   ^C stop
                 </button>
               ) : (
-                <span className="shrink-0 pr-1 font-mono text-[11px] text-neutral-500">try</span>
+                <span className="shrink-0 pr-1 font-mono text-xs text-neutral-400">try</span>
               )}
               {SUGGESTIONS.map((command) => (
                 <button
@@ -333,7 +336,7 @@ export function TerminalWindow() {
                   type="button"
                   onClick={() => execute(command)}
                   disabled={!ready || busy}
-                  className="shrink-0 rounded px-2 py-0.5 font-mono text-xs text-neutral-300 ring-1 ring-neutral-700 transition-colors hover:bg-neutral-800 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 disabled:opacity-40"
+                  className="h-7 shrink-0 rounded px-2.5 font-mono text-xs text-neutral-300 pointer-coarse:h-9 ring-1 ring-neutral-700 transition-colors hover:bg-neutral-800 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 disabled:opacity-40"
                 >
                   {command}
                 </button>

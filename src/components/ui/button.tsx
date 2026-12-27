@@ -18,9 +18,9 @@ const variantClasses: Record<Variant, string> = {
 
 const sizeClasses: Record<Size, string> = {
   sm: "h-8 px-3 text-sm",
-  md: "h-10 px-4",
+  md: "h-10 px-4 pointer-coarse:h-11",
   lg: "h-12 px-5 text-lg",
-  icon: "h-10 w-10 p-0",
+  icon: "h-10 w-10 p-0 pointer-coarse:h-11 pointer-coarse:w-11",
 }
 
 export function Button({ className, variant = "default", size = "md", ...props }: ButtonProps) {
