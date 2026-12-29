@@ -1,5 +1,6 @@
 import * as React from "react"
 import { About } from "@/components/About"
+import { CvButton } from "@/components/CvButton"
 import { Footer } from "@/components/Footer"
 import { Hero } from "@/components/Hero"
 import { Navbar } from "@/components/Navbar"
@@ -10,7 +11,7 @@ import { Terminal } from "@/components/Terminal"
 
 /**
  * Sets html.is-scrolling while the page scrolls and for 250 ms afterwards. index.css uses it to
- * wobble the scrollbar and to pause the decorative animations while scrolling.
+ * pause the moving drawings while scrolling.
  */
 function useScrollingClass() {
   React.useEffect(() => {
@@ -32,7 +33,8 @@ function useScrollingClass() {
 export default function App() {
   useScrollingClass()
   return (
-    <div className="font-sans overflow-x-clip">
+    // pb-20: at the end of the page nothing lies under the two corner buttons
+    <div className="margin-line relative isolate overflow-x-clip pb-20">
       <Navbar />
       <main>
         <NotFound />
@@ -40,6 +42,7 @@ export default function App() {
         <About />
         <Projects />
         <Terminal />
+        <CvButton />
       </main>
       <Footer />
       <ScrollTop />

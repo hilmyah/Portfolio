@@ -1,125 +1,54 @@
 @import "tailwindcss";
-@import "@fontsource-variable/inter/wght.css";
 @import "@fontsource-variable/jetbrains-mono/wght.css";
-@import "@fontsource/patrick-hand/400.css";
+
+/* Hilmy's own handwriting: titles, menu and notes. Longer text uses JetBrains Mono. */
+@font-face {
+  font-family: "Hilmy Hand";
+  src: url("@/assets/hilmy-hand.woff2") format("woff2");
+  font-display: swap;
+}
 
 @custom-variant dark (&:is(.dark *));
 /* Very low screens: phones held sideways. */
 @custom-variant short (@media (max-height: 31rem));
 
 @theme inline {
-  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  --font-hand: "Hilmy Hand", "Segoe Print", "Bradley Hand", cursive;
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
+  --color-pen: var(--pen);
+  --color-pen-green: var(--pen-green);
 }
 
+/* The whole look follows these colors: paper, ink, and a pen in blue, green and red. The red one also
+   draws the margin line, the green one the highlighter. */
 :root {
-  --radius: 10px;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --background: #f3f6f9;
+  --foreground: #1b1f24;
+  --card: #ffffff;
+  --muted-foreground: #4e5965;
+  --pen: #1d6fa5;
+  --pen-green: #23774a;
+  --marker: rgb(61 167 106 / 0.28);
+  --margin: #c94f4f;
+  --pen-box: url("@/assets/pen/box-light.svg");
 }
-
 .dark {
-  --background: oklch(0.26 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.3 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.34 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.34 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.34 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 18%);
-  --input: oklch(1 0 0 / 22%);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #101214;
+  --foreground: #e6e6e3;
+  --card: #171a1e;
+  --muted-foreground: #a9b0b8;
+  --pen: #51c2f5;
+  --pen-green: #3da76a;
+  --marker: rgb(61 167 106 / 0.45);
+  --margin: #9c4242;
+  --pen-box: url("@/assets/pen/box-dark.svg");
 }
 
 @layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
   html {
     scroll-behavior: smooth;
   }
@@ -130,268 +59,187 @@
   @media (min-width: 200rem) {
     html { font-size: 150%; }
   }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--pen) transparent;
+  }
   button:not(:disabled) {
     cursor: pointer;
   }
   :focus-visible {
-    outline: 2px solid var(--ring);
+    outline: 2px solid var(--pen);
     outline-offset: 2px;
   }
   body {
-    @apply bg-background text-foreground;
-    font-family: var(--font-sans);
+    @apply bg-background font-mono text-foreground;
   }
-  /* content sits above the dark mode vignette (body::before) */
-  #root {
-    position: relative;
-    z-index: 1;
+}
+
+/* ---------------------------------------------------------------- pen drawings (src/assets/pen)
+   doodles.svg, line.svg and margin.svg take their colors from the page (text color, background color
+   or the variables above), so one file serves both themes. A border image cannot do that, hence the two boxes. */
+
+/* A box drawn with a pen. Only the straight parts of the drawing stretch, so its lines stay equally
+   thick at every size. The drawing sits on the edge and takes no space. */
+@utility pen-box {
+  border: 1px solid transparent;
+  border-image: var(--pen-box) 24 / 1.25rem / 0.625rem stretch;
+}
+@utility pen-box-sm {
+  border: 1px solid transparent;
+  border-image: var(--pen-box) 24 / 0.875rem / 0.4375rem stretch;
+}
+/* A double pen stroke, as wide as its element. */
+@utility pen-line {
+  height: 0.625rem;
+  background: currentColor;
+  mask: url("@/assets/pen/line.svg") center / 100% 100% no-repeat;
+}
+/* A link with a pen stroke under it, faint until the link is used. */
+@utility pen-link {
+  position: relative;
+  color: var(--pen);
+  &::after {
+    @apply pen-line;
+    content: "";
+    position: absolute;
+    inset: auto -0.125rem -0.375rem;
+    opacity: 0.45;
+    transition: opacity 200ms ease;
   }
+  &:hover::after,
+  &:focus-visible::after {
+    opacity: 1;
+  }
+}
+
+/* Same left and right edge for every part of the page: the text starts right of the margin line. */
+@utility page-width {
+  @apply mx-auto max-w-6xl pl-8 pr-4 md:pl-16;
 }
 
 @layer components {
+  .pen {
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    --doodle-fill: #fff;
+  }
+  .margin-line::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    bottom: 0;
+    left: calc(max(0px, 50% - 36rem) + 0.5rem);
+    width: 0.75rem;
+    background: var(--margin);
+    mask: url("@/assets/pen/margin.svg") left top / 0.75rem 37.5rem repeat-y;
+    @media (width >= 48rem) {
+      left: calc(max(0px, 50% - 36rem) + 1.5rem);
+    }
+  }
+  /* A sheet of a notepad: one line per 2rem row of text, and the coil on its top edge (About.tsx). */
+  .notepad {
+    @apply relative bg-card px-5 pb-7 pt-9 leading-8 pen-box md:px-8;
+    background-image: linear-gradient(color-mix(in oklab, var(--pen) 28%, transparent) 1px, transparent 1px);
+    background-size: 100% 2rem;
+    background-position: 0 1.95rem;
+  }
+  /* A highlighter stroke with slanted ends behind some words (About.tsx). */
+  .marker {
+    margin-inline: -0.2em;
+    padding-inline: 0.2em;
+    color: inherit;
+    background: linear-gradient(100deg, transparent 0.15em, var(--marker) 0.4em calc(100% - 0.4em), transparent calc(100% - 0.15em)) no-repeat 0 60% / 100% 80%;
+  }
+  /* The landscape at the end of the page, as wide as the screen (Footer.tsx). Every size in it is a
+     multiple of --u, so the whole drawing shrinks on small screens. */
+  .landscape {
+    --u: 0.55rem;
+    position: relative;
+    height: calc(12 * var(--u));
+    overflow: hidden;
+    @media (width >= 48rem) { --u: 0.8rem; }
+    @media (width >= 80rem) { --u: 1rem; }
+  }
+  /* The "More" menu in the header (Navbar.tsx). The browser itself opens this popover and closes it
+     on Escape or a click outside. */
+  .more-menu {
+    @apply pen-box bg-card px-6 text-foreground;
+    position: fixed;
+    inset: 5.25rem max(1rem, 50% - 35rem) auto auto;
+    width: 21rem;
+  }
+  /* The two buttons that stay in the bottom corners (CvButton.tsx, ScrollTop.tsx). */
+  .corner-button {
+    @apply fixed bottom-5 z-40 flex h-11 items-center gap-1.5 bg-card font-hand text-2xl leading-none pen-box-sm hover:text-pen sm:bottom-6;
+  }
   /* The sections below the hero. The scroll margin keeps a section clear of the sticky navbar when a
      menu link jumps to it. */
   .page-section {
-    @apply mx-auto max-w-6xl scroll-mt-20 px-4 py-10 md:scroll-mt-32 md:py-16 short:scroll-mt-14 short:py-8;
+    @apply page-width relative scroll-mt-20 py-8 md:py-12 short:scroll-mt-14 short:py-6;
+  }
+  .heading {
+    @apply relative mb-8 inline-block pb-3 font-hand text-5xl leading-none md:text-6xl;
+  }
+  .heading::after {
+    @apply pen-line;
+    content: "";
+    position: absolute;
+    inset: auto -0.75rem 0 -0.25rem;
+    color: var(--pen);
   }
 }
 
-@layer utilities {
-  .font-handwriting { font-family: "Patrick Hand", "Kalam", cursive; }
-  .paper-shadow { box-shadow: 0 8px 0 rgba(0,0,0,0.04), 0 24px 40px -20px rgba(0,0,0,0.35); }
-  .card-shadow { box-shadow: 0 14px 36px -18px rgba(0,0,0,.5), 0 3px 0 rgba(0,0,0,.12); }
-  .ghibli-pill {
-    background: linear-gradient(180deg, oklch(0.96 0.045 225) 0%, oklch(0.99 0.015 235) 100%);
-    border: 1px solid oklch(0.9 0.03 225 / .65);
-    box-shadow:
-      0 6px 16px -10px rgba(0,0,0,.35),
-      inset 0 1px 0 rgba(255,255,255,.6);
-    backdrop-filter: saturate(1.05) blur(2px);
-  }
-  .dark .ghibli-pill {
-    background: linear-gradient(180deg, oklch(0.4 0.05 225 / .95) 0%, oklch(0.46 0.05 230 / .95) 100%);
-    border: 1px solid oklch(0.6 0.055 225 / .65);
-    box-shadow:
-      0 10px 26px -14px rgba(0,0,0,.7),
-      inset 0 1px 0 rgba(255,255,255,.08);
-    color: oklch(0.985 0 0);
-  }
-}
-
-/* ---------------------------------------------------------------- decorative animations
+/* ---------------------------------------------------------------- idle movement of the drawings
    Rules for every animation that repeats endlessly:
-   - use only transform, translate, rotate, scale or opacity. The browser's compositor runs those
-     properties, so the main thread stays free even with many moving stickers. A custom property,
-     filter, height or background-position inside @keyframes forces the browser to recalculate
-     styles every frame and makes the page feel heavy.
+   - use only transform or opacity. The browser's compositor runs those properties, so the main thread
+     stays free even with many moving drawings. The separate translate, rotate and scale properties
+     are fine on other elements, but on an <svg> they run on the main thread, 60 times per second.
    - one iteration holds 10 cycles (and lasts 10 times as long). At the end of each iteration the
-     main thread wakes up too if there is an animationiteration listener (React, for example, adds
-     one at the root). With 10 cycles per iteration that happens 10 times less often; the movement
-     is the same. */
+     main thread wakes up too if there is an animationiteration listener; with 10 cycles per
+     iteration that happens 10 times less often, and the movement is the same.
+   Each class says how far a drawing moves and how long one cycle takes. --d (inline) shifts the
+   start, so neighbours do not move in step. */
+.bob { --move: translateY(-6px) rotate(4deg); --cycle: 5s; }
+.drift { --move: translateX(8px) rotate(-3deg); --cycle: 6s; }
+.sway { --move: rotate(6deg); --cycle: 4.5s; rotate: -3deg; }
+.beat { --move: scale(1.15); --cycle: 1.6s; }
+.nudge { --move: translate(6px, 5px); --cycle: 1.8s; }
+.breathe { --move: translateY(-4px) rotate(.8deg); --cycle: 7s; }
+.ripple { --move: translate(1.5px, -4px) rotate(2deg); --cycle: 4s; }
+:is(.bob, .drift, .sway, .beat, .nudge, .breathe, .ripple) {
+  animation: idle calc(var(--cycle) * 10) ease-in-out var(--d, 0s) infinite;
+}
+@keyframes idle {
+  0%, 10%, 20%, 30%, 40%, 50%, 60%, 70%, 80%, 90%, 100% { transform: none; }
+  5%, 15%, 25%, 35%, 45%, 55%, 65%, 75%, 85%, 95% { transform: var(--move); }
+}
+.rays { animation: turn 300s linear infinite; }
+@keyframes turn { to { transform: rotate(3600deg); } }
 
-/* up and down bob for small stickers (one cycle is 6 seconds); --r sets the starting tilt */
-@keyframes bob {
-  0%, 10%, 20%, 30%, 40%, 50%, 60%, 70%, 80%, 90%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); }
-  5%, 15%, 25%, 35%, 45%, 55%, 65%, 75%, 85%, 95% { transform: translateY(-4px) rotate(calc(var(--r, 0deg) * -1)); }
-}
-.animate-bob { animation: bob 60s ease-in-out infinite; }
+/* While the page scrolls (html.is-scrolling, from App.tsx) the drawings pause and start again 250 ms
+   after scrolling ends. Running animations are recalculated on every scroll frame; without this
+   pause, scrolling feels heavy on phones. The record, the equalizer and the ring of the play button
+   do not pause, because they show that a song is playing. */
+html.is-scrolling :is(.bob, .drift, .sway, .beat, .nudge, .breathe, .ripple, .rays) { animation-play-state: paused; }
 
-/* side to side drift (one cycle is 5 seconds) */
-@keyframes driftX {
-  0%, 10%, 20%, 30%, 40%, 50%, 60%, 70%, 80%, 90%, 100% { transform: translateX(0) rotate(var(--r, 0deg)); }
-  5%, 15%, 25%, 35%, 45%, 55%, 65%, 75%, 85%, 95% { transform: translateX(8px) rotate(calc(var(--r, 0deg) + 1deg)); }
-}
-.animate-drift { animation: driftX 50s ease-in-out infinite; }
-
-/* Emoji stickers around the photo (Hero.tsx). Position, rotation, scale and duration of each
-   sticker are set in its inline style; translate -50% -50% centers it on that position. The movement
-   uses the translate and rotate properties (not transform), so it does not overwrite the base
-   rotation and scale. On hover, --scale from the class replaces --base-scale
-   from the inline style. */
-.sticker {
-  translate: -50% -50%;
-  transform: rotate(var(--rot, 0deg)) scale(var(--scale, var(--base-scale, 1)));
-}
-@keyframes bobSticker {
-  0%, 10%, 20%, 30%, 40%, 50%, 60%, 70%, 80%, 90%, 100% { translate: -50% -50%; rotate: 0deg; }
-  5%, 15%, 25%, 35%, 45%, 55%, 65%, 75%, 85%, 95% { translate: -50% calc(-50% - 6px); rotate: 1deg; }
-}
-.animate-bob-sticker { animation: bobSticker 60s ease-in-out infinite; }
-@keyframes driftSticker {
-  0%, 10%, 20%, 30%, 40%, 50%, 60%, 70%, 80%, 90%, 100% { translate: -50% -50%; }
-  5%, 15%, 25%, 35%, 45%, 55%, 65%, 75%, 85%, 95% { translate: calc(-50% + 8px) -50%; }
-}
-.animate-drift-sticker { animation: driftSticker 50s ease-in-out infinite; }
-
-/* "Breathing" tool icons (About.tsx): the icon shifts a little and its shadow grows. The compositor
-   cannot run an animated drop-shadow, so both states of the shadow are drawn statically in two
-   .tool-shadow elements and crossfaded with opacity; the result looks the same as animating the
-   drop-shadow. The base position of the icon is in its inline transform, so the movement is added
-   through translate and rotate. --idle-dur (the duration of 10 cycles) is set inline. */
-.tool-icon {
-  position: relative;
-  display: inline-block;
-  isolation: isolate;
-  animation: toolFloat var(--idle-dur, 70s) ease-in-out infinite;
-  will-change: transform;
-}
-.tool-shadow {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: var(--card);
-  pointer-events: none;
-  animation: var(--idle-dur, 70s) ease-in-out infinite;
-}
-.dark .tool-shadow { background: var(--color-neutral-100); }
-.tool-shadow-rest {
-  filter: drop-shadow(0 2px 0 rgba(0,0,0,.05)) drop-shadow(0 6px 8px rgba(0,0,0,.12));
-  animation-name: toolShadowRest;
-}
-.tool-shadow-lift {
-  filter: drop-shadow(0 3px 0 rgba(0,0,0,.08)) drop-shadow(0 10px 14px rgba(0,0,0,.16));
-  opacity: 0;
-  animation-name: toolShadowLift;
-}
-@keyframes toolFloat {
-  0%, 10%, 20%, 30%, 40%, 50%, 60%, 70%, 80%, 90%, 100% { translate: 0 0; rotate: 0deg; }
-  5%, 15%, 25%, 35%, 45%, 55%, 65%, 75%, 85%, 95% { translate: 1.5px -1.5px; rotate: 0.6deg; }
-}
-@keyframes toolShadowRest {
-  0%, 10%, 20%, 30%, 40%, 50%, 60%, 70%, 80%, 90%, 100% { opacity: 1; }
-  5%, 15%, 25%, 35%, 45%, 55%, 65%, 75%, 85%, 95% { opacity: 0; }
-}
-@keyframes toolShadowLift {
-  0%, 10%, 20%, 30%, 40%, 50%, 60%, 70%, 80%, 90%, 100% { opacity: 0; }
-  5%, 15%, 25%, 35%, 45%, 55%, 65%, 75%, 85%, 95% { opacity: 1; }
-}
-
-/* The album cover wobbles while a song is playing (MusicPlayer.tsx), one cycle is 2.2 seconds. */
-@keyframes wobbleSoft {
-  0%, 10%, 20%, 30%, 40%, 50%, 60%, 70%, 80%, 90%, 100% { transform: rotate(0deg); }
-  5%, 15%, 25%, 35%, 45%, 55%, 65%, 75%, 85%, 95% { transform: rotate(-0.8deg); }
-}
-.animate-wobble-soft { animation: wobbleSoft 22s ease-in-out infinite; }
-
-/* Equalizer bars: an 18px bar inside a container that clips it, shifted down. The visible height
-   (18px minus the shift) is exactly the same as animating the height from 8px to 18px, but the
-   compositor can run a shift. One cycle is 0.8 seconds; the delay of each bar is set inline. */
-.eq-bar { display: inline-block; width: 4px; height: 18px; border-radius: 2px; overflow: hidden; }
-.eq-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--muted-foreground); translate: 0 8px; }
-.eq-bar > .animate-eq { animation: eq 8s ease-in-out infinite; }
-@keyframes eq {
-  0%, 10%, 20%, 30%, 40%, 50%, 60%, 70%, 80%, 90%, 100% { translate: 0 10px; }
-  5%, 15%, 25%, 35%, 45%, 55%, 65%, 75%, 85%, 95% { translate: 0 0; }
-}
-
-/* Dashed line moving under the section titles. The pattern (20px period) is drawn in an ::after
-   that is 200px wider than the title and shifted 200px in 12 seconds: the same as ten 20px shifts
-   of 1.2 seconds each, and the loop is seamless because the pattern repeats. clip-path cuts off the
-   excess without changing the layout of the title. */
-.underline-scribble {
-  position: relative;
-  padding-bottom: 3px;
-  clip-path: inset(-1em 0);
-}
-.underline-scribble::after {
-  content: "";
-  position: absolute;
-  left: -200px;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background-image: repeating-linear-gradient(90deg, currentColor 0 8px, transparent 8px 16px);
-  background-size: 20px 2px;
-  background-repeat: repeat-x;
-  animation: dash 12s linear infinite;
-  pointer-events: none;
-}
-@keyframes dash {
-  from { translate: 0 0; }
-  to { translate: 200px 0; }
-}
-
-/* dark mode: vignette and paper texture behind the content, stronger paper shadows */
-.dark body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background:
-    radial-gradient(900px 600px at 15% 0%, rgba(255,255,255,.06), transparent 60%),
-    radial-gradient(900px 600px at 85% 5%, rgba(255,255,255,.05), transparent 60%),
-    radial-gradient(700px 500px at 50% 100%, rgba(255,255,255,.04), transparent 70%),
-    url('@/assets/img/paper-texture.svg');
-  mix-blend-mode: overlay;
-  opacity: .45;
-}
-.dark .paper-shadow {
-  box-shadow:
-    0 12px 0 rgba(255,255,255,.03),
-    0 40px 60px -25px rgba(0,0,0,.7),
-    inset 0 0 0 1px rgba(255,255,255,.05);
-}
-
-/* ---------------------------------------------------------------- scrollbar
-   Outside @layer on purpose: rules without a layer always win over Tailwind utilities. */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: oklch(0.6 0 0) oklch(0.95 0 0);
-}
-*::-webkit-scrollbar { width: 14px; height: 14px; }
-*::-webkit-scrollbar-track {
-  background:
-    radial-gradient(circle at 10px 8px, rgba(0,0,0,.08) 2px, transparent 3px) 0 0/20px 20px,
-    oklch(0.97 0 0);
-  border-left: 1px solid oklch(0.9 0 0);
-}
-*::-webkit-scrollbar-thumb {
-  background:
-    linear-gradient(180deg, rgba(0,0,0,.15) 0 10%, transparent 10%),
-    repeating-linear-gradient(135deg,
-      rgba(0,0,0,.6) 0 6px,
-      rgba(0,0,0,.2) 6px 12px
-    ),
-    linear-gradient(180deg, oklch(0.35 0 0) 0%, oklch(0.25 0 0) 100%);
-  border: 3px solid oklch(0.97 0 0);
-  border-radius: 10px;
-  box-shadow:
-    inset 0 0 0 1px rgba(0,0,0,.25),
-    0 2px 6px rgba(0,0,0,.25);
-}
-*::-webkit-scrollbar-thumb:hover {
-  filter: brightness(1.05) contrast(1.05);
-}
-*::-webkit-scrollbar-corner { background: transparent; }
-/* Areas that are moved directly (title and artist in the music player) show no scrollbar. */
-.no-scrollbar { scrollbar-width: none; }
-.no-scrollbar::-webkit-scrollbar { display: none; }
-
-/* The page scrollbar wobbles briefly while scrolling; App.tsx sets the class. The selector below
-   matches only <html>, so changing the class does not recalculate the styles of the whole page. */
-html.is-scrolling::-webkit-scrollbar-thumb {
-  animation: wobble 0.35s ease;
-}
-@keyframes wobble {
-  0% { transform: rotate(0deg) }
-  30% { transform: rotate(-2deg) }
-  60% { transform: rotate(2deg) }
-  100% { transform: rotate(0deg) }
-}
-
-/* ---------------------------------------------------------------- theme switch: sheets of paper open from the top right corner */
+/* ---------------------------------------------------------------- theme switch: notebook pages open from the top right corner */
 .theme-pageflip { position: fixed; inset: 0; z-index: 70; pointer-events: none; perspective: 1400px; transform: translateZ(0); contain: layout paint; }
 .theme-pageflip .sheet {
   position: absolute; top: 0; right: 0; width: 100vw; height: 100vh;
   transform-origin: 100% 0%; transform-style: preserve-3d; will-change: transform, opacity; transform: translateZ(0);
   animation: pageFlipPeel 1400ms cubic-bezier(.22,.66,.18,1) forwards;
 }
-.theme-pageflip .face { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 10px 0 6px 10px; box-shadow: 0 8px 18px rgba(0,0,0,.16), inset 0 0 0 1px rgba(0,0,0,.06); will-change: transform, opacity; }
-.theme-pageflip .front { background: linear-gradient(120deg, rgba(0,0,0,.14) 0%, transparent 40%), url('@/assets/img/paper-texture.svg'); background-repeat: no-repeat, repeat; background-size: 100% 100%, cover; }
-.theme-pageflip .back { transform: rotateY(180deg); background: linear-gradient(300deg, rgba(0,0,0,.12) 0%, transparent 40%), url('@/assets/img/paper-texture.svg'); background-repeat: no-repeat, repeat; background-size: 100% 100%, cover; }
-.theme-pageflip .sheet::after { content: ""; position: absolute; inset: 0; background: radial-gradient(80vw 70vh at 100% 0%, rgba(0,0,0,.12), transparent 60%); opacity: .18; pointer-events: none; }
+.theme-pageflip .face {
+  position: absolute; inset: 0; backface-visibility: hidden; will-change: transform, opacity;
+  background: linear-gradient(var(--margin) 0 0) 1.5rem 0 / 2px 100% no-repeat, var(--background);
+  border: 1px solid color-mix(in oklab, var(--pen) 45%, transparent);
+  box-shadow: 0 8px 18px rgba(0,0,0,.16);
+}
+.theme-pageflip .back { transform: rotateY(180deg); }
 @keyframes pageFlipPeel {
   0%   { opacity: 0; transform: translateZ(0) rotateY(0deg) translate3d(0,0,0) }
   6%   { opacity: 1 }
@@ -405,26 +253,24 @@ html.is-scrolling::-webkit-scrollbar-thumb {
 /* ---------------------------------------------------------------- appear on scroll (Reveal.tsx) */
 .reveal {
   opacity: 0;
-  transform: translateY(18px) rotate(-0.4deg);
+  transform: translateY(18px);
   transition: opacity 600ms ease, transform 700ms cubic-bezier(.2,.7,.2,1);
 }
 .reveal.is-revealed { opacity: 1; transform: none; }
-/* Decorative animations in a section that has not appeared yet start only once the section is
-   visible. Elements with opacity 0 are not painted, and a compositor animation waiting for its
-   element to be painted keeps the browser working on every frame. */
-.reveal:not(.is-revealed) *,
-.reveal:not(.is-revealed) *::before,
-.reveal:not(.is-revealed) *::after { animation-name: none; }
+/* The stroke under a title is drawn once the title is visible. */
+.reveal .heading::after { clip-path: inset(0 100% 0 0); transition: clip-path 700ms ease-out 350ms; }
+.reveal.is-revealed .heading::after { clip-path: inset(0); }
+/* So is the highlighter, a moment later. */
+.reveal:not(.is-revealed) .marker { background-size: 0 80%; }
+.marker { transition: background-size 900ms ease-out 900ms; }
+/* Drawings in a section that has not appeared yet start moving only once the section is visible.
+   Elements with opacity 0 are not painted, and a compositor animation waiting for its element to be
+   painted keeps the browser working on every frame. */
+.reveal:not(.is-revealed) * { animation-name: none; }
 /* Sections that are far from the screen (data-offscreen, see usePauseOffscreen.ts): animations are paused. */
 [data-offscreen] *,
 [data-offscreen] *::before,
 [data-offscreen] *::after { animation-play-state: paused !important; }
-/* While the page scrolls (html.is-scrolling, from App.tsx), stickers and decorative icons pause and
-   start again 250 ms after scrolling ends. Running animations are recalculated on every scroll
-   frame; without this pause, scrolling feels heavy on phones. The record and the equalizer do not
-   pause, because they show that a song is playing. */
-html.is-scrolling :is(.animate-bob, .animate-drift, .animate-bob-sticker, .animate-drift-sticker, .tool-icon, .tool-shadow),
-html.is-scrolling .underline-scribble::after { animation-play-state: paused !important; }
 
 /* ---------------------------------------------------------------- terminal (TerminalWindow.tsx)
    --screen and --bar are the heights of the output area and of the row of suggestions. .terminal-size
@@ -447,104 +293,78 @@ html.is-scrolling .underline-scribble::after { animation-play-state: paused !imp
   transition: grid-template-rows 650ms cubic-bezier(.22,.8,.2,1) 320ms;
 }
 .terminal-window[data-open="true"] .terminal-body { grid-template-rows: 1fr; }
-.terminal-body > div { min-height: 0; overflow: hidden; position: relative; }
-.terminal-sweep {
-  position: absolute; left: 0; right: 0; top: 0; height: 38%;
-  pointer-events: none; opacity: 0;
-  background: linear-gradient(180deg, transparent 0%, rgba(252,211,77,.10) 55%, rgba(252,211,77,.22) 96%, transparent 100%);
-}
-.terminal-window[data-open="true"] .terminal-sweep { animation: terminalSweep 900ms ease-out 380ms 1 both; }
-@keyframes terminalSweep {
-  0% { opacity: 0; transform: translateY(-100%); }
-  20% { opacity: 1; }
-  100% { opacity: 0; transform: translateY(265%); }
-}
+.terminal-body > div { min-height: 0; overflow: hidden; }
 .terminal-cursor {
   display: inline-block; width: .6em; height: 1.15em; vertical-align: text-bottom;
-  background: #fcd34d; animation: terminalBlink 1s steps(1) infinite;
+  background: var(--pen); animation: terminalBlink 1s steps(1) infinite;
 }
 /* The cursor is not visible while the window is still closed; do not let it blink behind the scenes. */
 .terminal-window:not([data-open="true"]) .terminal-cursor { animation: none; }
 @keyframes terminalBlink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
-/* scan lines, vignette and a faint phosphor glow on the terminal screen */
-.terminal-crt {
-  position: absolute; inset: 0 0 var(--bar) 0; z-index: 1; pointer-events: none;
-  background:
-    repeating-linear-gradient(to bottom, rgba(255,255,255,.03) 0 1px, transparent 1px 3px),
-    radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(0,0,0,.4) 100%);
-}
-.terminal-glow { text-shadow: 0 0 7px color-mix(in srgb, currentColor 32%, transparent); }
 
-/* ---------------------------------------------------------------- music player (MusicPlayer.tsx)
-   The filled part of the seek and volume bars uses the album cover gradient
-   (src/assets/img/album1.svg), the rest is gray. --p (percentage) is set inline. */
-.seek-fill {
-  --fill:
-    linear-gradient(to right, transparent var(--p, 0%), var(--color-muted) var(--p, 0%)),
-    linear-gradient(to right, #b5c0ff, #ffd6e0);
+/* ---------------------------------------------------------------- music player (MusicPlayer.tsx) */
+
+/* The album cover wobbles while a song is playing, one cycle is 2.2 seconds. */
+@keyframes wobbleSoft {
+  0%, 10%, 20%, 30%, 40%, 50%, 60%, 70%, 80%, 90%, 100% { transform: rotate(0deg); }
+  5%, 15%, 25%, 35%, 45%, 55%, 65%, 75%, 85%, 95% { transform: rotate(-0.8deg); }
 }
-.seek-fill::-webkit-slider-runnable-track { background: var(--fill); }
-.seek-fill::-moz-range-track { background: var(--fill); }
+.animate-wobble-soft { animation: wobbleSoft 22s ease-in-out infinite; }
+
+/* Equalizer bars: an 18px bar inside a container that clips it, shifted down. The visible height
+   (18px minus the shift) is exactly the same as animating the height from 8px to 18px, but the
+   compositor can run a shift. One cycle is 0.8 seconds; the delay of each bar is set inline. */
+.eq-bar { display: inline-block; width: 4px; height: 18px; overflow: hidden; }
+.eq-bar:nth-child(odd) { rotate: 5deg; }
+.eq-bar:nth-child(even) { rotate: -4deg; }
+.eq-bar > span { display: block; height: 100%; border-radius: 3px 2px 0 0; background: var(--pen); translate: 0 8px; }
+.eq-bar > .animate-eq { animation: eq 8s ease-in-out infinite; }
+@keyframes eq {
+  0%, 10%, 20%, 30%, 40%, 50%, 60%, 70%, 80%, 90%, 100% { translate: 0 10px; }
+  5%, 15%, 25%, 35%, 45%, 55%, 65%, 75%, 85%, 95% { translate: 0 0; }
+}
+
+/* Seek and volume bars (ui/slider.tsx). --p (percentage of the filled part) is set inline. */
+.slider .pen-line {
+  background: linear-gradient(to right, var(--pen) var(--p, 0%), color-mix(in oklab, var(--pen) 50%, var(--card)) var(--p, 0%));
+}
+
+/* While a song is playing the circle of the play button turns in small jumps, which looks as if it is
+   drawn again and again. */
+[data-playing="true"] > .ring-circle { animation: turn 14s steps(40) infinite; }
 
 /* The record that slides out from behind the cover and spins while a song is playing. */
 .vinyl {
-  position: absolute; top: 6%; left: 6%; width: 88%; aspect-ratio: 1; border-radius: 9999px; z-index: 0;
-  background:
-    radial-gradient(circle at 50% 50%, #111 0 2.5%, #f59e0b 2.6% 15%, #b45309 15.2% 16%, transparent 16.2%),
-    radial-gradient(circle at 56% 44%, #fde68a 0 1.6%, transparent 1.8%),
-    conic-gradient(from 0deg, transparent 0 35deg, rgba(255,255,255,.12) 55deg, transparent 75deg 215deg, rgba(255,255,255,.09) 235deg, transparent 255deg),
-    repeating-radial-gradient(circle at 50% 50%, #161616 0 1.5px, #242424 1.5px 3px);
-  box-shadow: 0 12px 28px -12px rgba(0,0,0,.55);
+  position: absolute; top: 6%; left: 6%; width: 88%; height: 88%;
   translate: 0 0;
   transition: translate 650ms cubic-bezier(.2,.8,.2,1);
-  animation: vinylSpin 26s linear infinite; /* 10 cycles per iteration, see the animation notes above */
+  animation: turn 26s linear infinite;
   animation-play-state: paused;
 }
 .vinyl[data-playing="true"] { translate: 17% 0; animation-play-state: running; }
-/* Dark theme: a thin edge keeps the record from disappearing on the dark card. */
-.dark .vinyl { box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 12px 28px -12px rgba(0,0,0,.8); }
-@keyframes vinylSpin { to { rotate: 3600deg; } }
+
+/* Areas that are moved directly (title and artist in the music player) show no scrollbar. */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
 
 /* ---------------------------------------------------------------- other interaction details */
 
-/* The photo in Hero tilts toward the cursor with a faint glare (mouse and trackpad only). */
+/* The photo in Hero tilts toward the cursor (mouse and trackpad only). */
 .hero-tilt {
   transform: perspective(900px) rotateX(var(--tilt-y, 0deg)) rotateY(var(--tilt-x, 0deg));
   transition: transform 550ms cubic-bezier(.2,.8,.2,1);
-  will-change: transform;
 }
 .hero-tilt[data-tilting="true"] { transition-duration: 140ms; }
-.hero-tilt::after {
-  content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none;
-  background: radial-gradient(circle at var(--glare-x, 50%) var(--glare-y, 50%), rgba(255,255,255,.24), transparent 55%);
-  opacity: 0; transition: opacity 400ms ease;
-}
-.hero-tilt[data-tilting="true"]::after { opacity: 1; }
 
-/* Tool icons appear one after another once the About section is visible; --i is the index of the icon. */
-.reveal .tool-pop { opacity: 0; scale: .5; translate: 0 10px; }
-.reveal.is-revealed .tool-pop {
-  opacity: 1; scale: 1; translate: 0 0;
-  transition: opacity 350ms ease, scale 520ms cubic-bezier(.34,1.56,.64,1), translate 520ms cubic-bezier(.34,1.56,.64,1);
-  transition-delay: calc(var(--i, 0) * 45ms + 180ms);
-}
-
-/* Underline in the navigation menu for the section in view (scrollspy in Navbar.tsx). */
+/* Pen stroke in the navigation menu under the section in view (scrollspy in Navbar.tsx). */
 .nav-link { position: relative; }
 .nav-link::after {
-  content: ""; position: absolute; left: .75rem; right: .75rem; bottom: .3rem; height: 2px; border-radius: 2px;
-  background: currentColor; transform: scaleX(0); transform-origin: left;
+  @apply pen-line;
+  content: ""; position: absolute; inset: auto .5rem -.125rem; color: var(--pen);
+  transform: scaleX(0); transform-origin: left;
   transition: transform 300ms cubic-bezier(.2,.8,.2,1);
 }
-.nav-link[aria-current="location"]::after { transform: scaleX(1); }
-
-/* Underline of the social links that grows on hover (Footer.tsx). */
-.link-grow {
-  background: linear-gradient(currentColor, currentColor) left 100% / 0% 1.5px no-repeat;
-  padding-bottom: 1px;
-  transition: background-size 320ms cubic-bezier(.2,.8,.2,1);
-}
-a:hover .link-grow, a:focus-visible .link-grow { background-size: 100% 1.5px; }
+.nav-link:is(:hover, [aria-current="location"], :has(+ :popover-open))::after { transform: scaleX(1); }
 
 /* The "reduce motion" setting of the OS: no repeating animations, and every change happens at once.
    Transitions are turned off completely (not set to 0.01 ms): with ultra-short transitions on every
@@ -557,9 +377,8 @@ a:hover .link-grow, a:focus-visible .link-grow { background-size: 100% 1.5px; }
     scroll-behavior: auto !important;
   }
   .reveal { opacity: 1; transform: none; }
+  .reveal .heading::after { clip-path: none; }
+  .reveal .marker { background-size: 100% 80%; }
   .terminal-cursor { opacity: 1; }
-  .reveal .tool-pop { opacity: 1; scale: 1; translate: 0 0; }
   .vinyl { animation: none; }
-  /* The "breathing" shadow of the tool icons exists only while its animation runs. */
-  .tool-shadow { display: none; }
 }

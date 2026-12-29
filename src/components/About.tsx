@@ -1,7 +1,7 @@
 import * as React from "react"
-import type { CSSProperties } from "react"
 import { ABOUT, PROFILE, TOOLS, type Tool } from "@/data"
 import { Reveal } from "@/components/Reveal"
+import { MarginDoodles, Pen } from "@/components/ui/pen"
 import { Tooltip } from "@/components/ui/tooltip"
 import { useHeroPhotoLoaded } from "@/lib/heroPhoto"
 import { usePauseOffscreen } from "@/lib/usePauseOffscreen"
@@ -46,15 +46,8 @@ function useToolIcons(): (tool: Tool, index: number) => string {
   return (tool, index) => (icons && index < shown ? (icons[tool.icon] ?? BLANK_IMAGE) : BLANK_IMAGE)
 }
 
-/** The tilted "sticker" position of each icon. Derived from its index, so it is the same on every visit. */
-function toolStyle(i: number): CSSProperties {
-  const rot = ((i * 17) % 7) - 3
-  const y = ((i * 23) % 6) - 3
-  const x = ((i * 31) % 6) - 3
-  const cycle = 6 + ((i * 7) % 5) // seconds per cycle; the keyframes hold 10 cycles (index.css)
-  // --tilt is set on hover; it goes into transform because the idle animation uses the rotate property.
-  return { transform: `translate(${x}px, ${y}px) rotate(calc(${rot}deg + var(--tilt, 0deg)))`, "--idle-dur": `${cycle * 10}s` } as CSSProperties
-}
+// The bio cut into pieces around the marked parts, which end up at the odd places.
+const BIO = ABOUT.bio.split(new RegExp(`(${ABOUT.marked.join("|")})`))
 
 export function About() {
   const sectionRef = React.useRef<HTMLElement | null>(null)
@@ -62,45 +55,43 @@ export function About() {
   const iconFor = useToolIcons()
 
   return (
-    <section ref={sectionRef} id="about" className="page-section relative">
-      <div className="grid gap-8 md:grid-cols-[1.2fr_1fr] items-start">
-        <Reveal className="relative">
-          <div className="rounded-xl border border-border bg-card p-6 card-shadow relative">
-            <h2 className="font-black text-2xl md:text-3xl mb-2 underline-scribble inline-block">About</h2>
-            <p className="leading-relaxed">
-              Hi! I&apos;m {PROFILE.name}. {ABOUT.bio}
+    <section ref={sectionRef} id="about" className="page-section">
+      <MarginDoodles items={[["cat", 3, 2], ["pencil", 11, 8], ["plant", 19, 3]]} />
+      <Reveal className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="max-w-[44rem]">
+          <h2 className="heading">About</h2>
+          <div className="notepad mt-4">
+            {/* More rings than fit: the ones that wrap to a second row are cut off. */}
+            <div aria-hidden className="absolute inset-x-4 -top-5 flex h-8 flex-wrap justify-between gap-x-4 overflow-hidden text-pen">
+              {Array.from({ length: 24 }, (_, i) => (
+                <Pen key={i} name="coil" className="h-8 w-5" />
+              ))}
+            </div>
+            <p>
+              Hi! I&apos;m {PROFILE.name}.{" "}
+              {BIO.map((text, i) => (i % 2 ? <mark key={i} className="marker">{text}</mark> : text))}
             </p>
-            <p className="mt-3 italic">{ABOUT.motto}</p>
-            <span aria-hidden className="absolute -right-3 -top-2 h-7 w-7 bg-[url('@/assets/img/pixel-heart.svg')] bg-contain bg-no-repeat animate-bob" />
-            <span aria-hidden className="absolute right-8 -bottom-3 h-7 w-7 bg-[url('@/assets/img/pacman.svg')] bg-contain bg-no-repeat animate-bob" />
-            <span aria-hidden className="absolute -top-6 right-6 h-10 w-16 bg-[url('@/assets/img/redhood.svg')] bg-contain bg-no-repeat animate-drift" />
+            <p className="mt-8 font-hand text-[1.7rem] leading-8">{ABOUT.motto}</p>
           </div>
-
-          <div className="absolute -top-6 -left-2 xl:-left-4 rotate-[-3deg] rounded-md border border-yellow-300 bg-yellow-100 px-3 py-2 text-sm shadow text-black">Keep learning • Stay kind</div>
-        </Reveal>
-
-        <Reveal className="relative" delay={140}>
-          <div className="flex flex-wrap justify-center gap-3 md:justify-start">
-            {TOOLS.map((tool, i) => (
-              <Tooltip key={tool.name} content={<div><span className="font-semibold">{tool.name}</span></div>}>
-                {/* .tool-pop: the icons appear one after another once this section is visible */}
-                <span className="tool-pop inline-block" style={{ "--i": i } as CSSProperties}>
-                  {/* .tool-icon: the icon moves slowly with a "breathing" shadow (index.css) */}
-                  <span className="tool-icon rounded-md transition-transform hover:scale-110 hover:[--tilt:-2deg]" style={toolStyle(i)}>
-                    <span aria-hidden className="tool-shadow tool-shadow-rest" />
-                    <span aria-hidden className="tool-shadow tool-shadow-lift" />
-                    <img
-                      src={iconFor(tool, i)}
-                      alt={`${tool.name} icon`}
-                      className="block h-10 w-10 md:h-12 md:w-12 rounded-md border border-border bg-card p-2 shadow dark:border-neutral-300 dark:bg-neutral-100 hover:shadow-lg"
-                    />
-                  </span>
-                </span>
-              </Tooltip>
-            ))}
-          </div>
-        </Reveal>
-      </div>
+        </div>
+        <div className="flex items-center gap-3 self-center justify-self-start text-pen lg:flex-col">
+          <span className="sway font-hand text-4xl leading-none text-balance">Keep learning{"\u00a0"}• Stay kind</span>
+          <Pen name="heart" className="beat h-12 w-12 shrink-0" />
+        </div>
+        <div className="flex max-w-[44rem] flex-wrap gap-3.5 md:gap-3 lg:col-span-2">
+          {TOOLS.map((tool, i) => (
+            <Tooltip key={tool.name} content={tool.name}>
+              {/* white in both themes: some of the logos are black */}
+              <img
+                src={iconFor(tool, i)}
+                alt={`${tool.name} icon`}
+                className="ripple pen-box-sm block h-12 w-12 bg-white p-2 md:h-14 md:w-14 md:p-2.5"
+                style={{ "--d": `${i * -0.45}s` } as React.CSSProperties}
+              />
+            </Tooltip>
+          ))}
+        </div>
+      </Reveal>
     </section>
   )
 }

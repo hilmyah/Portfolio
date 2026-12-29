@@ -12,11 +12,11 @@ type Entry = {
 }
 
 const TONE_CLASS: Record<Tone, string> = {
-  default: "text-neutral-200",
-  muted: "text-neutral-400",
-  accent: "text-amber-300",
-  success: "text-emerald-300",
-  error: "text-rose-300",
+  default: "",
+  muted: "text-muted-foreground",
+  accent: "text-amber-700 dark:text-amber-300",
+  success: "text-emerald-700 dark:text-emerald-300",
+  error: "text-rose-700 dark:text-rose-300",
 }
 
 // Only a few starting points. The rest can be found through `help`, so adding commands does not
@@ -33,10 +33,10 @@ const TYPE_INTERVAL_MS = 85
 function Prompt() {
   return (
     <span className="shrink-0 select-none">
-      <span className="text-emerald-300">{PROMPT_USER}@{PROMPT_HOST}</span>
-      <span className="text-neutral-500">:</span>
-      <span className="text-sky-300">~</span>
-      <span className="text-neutral-500">$</span>
+      <span className="text-emerald-700 dark:text-emerald-300">{PROMPT_USER}@{PROMPT_HOST}</span>
+      <span className="text-muted-foreground">:</span>
+      <span className="text-pen">~</span>
+      <span className="text-muted-foreground">$</span>
     </span>
   )
 }
@@ -54,7 +54,7 @@ function OutputLine({ line }: { line: TerminalLine }) {
         href={line.href}
         target={external ? "_blank" : undefined}
         rel={external ? "noreferrer" : undefined}
-        className="underline decoration-neutral-600 underline-offset-4 hover:text-teal-300 hover:decoration-teal-300 focus-visible:outline-none focus-visible:text-teal-300"
+        className="underline decoration-pen/50 underline-offset-4 hover:text-pen hover:decoration-pen"
       >
         {line.text}
       </a>
@@ -244,28 +244,25 @@ export function TerminalWindow() {
 
   return (
     // terminal-size reserves the opened size, so nothing below shifts
-    <div ref={windowRef} className="terminal-window terminal-size relative" data-open={phase !== "closed"}>
-      <span aria-hidden className="pointer-events-none absolute -left-2 -top-2 z-10 h-5 w-14 -rotate-6 bg-[url('@/assets/img/tape.svg')] bg-contain bg-no-repeat" />
-      <span aria-hidden className="pointer-events-none absolute -right-2 -top-2 z-10 h-5 w-14 rotate-6 bg-[url('@/assets/img/tape.svg')] bg-contain bg-no-repeat" />
-
-      <div className="overflow-hidden rounded-xl border border-neutral-800 bg-neutral-950 card-shadow">
-        <div className="flex h-10 items-center gap-2 border-b border-neutral-800 bg-neutral-900 px-4">
-          <span aria-hidden className="h-3 w-3 rounded-full bg-rose-400/80" />
-          <span aria-hidden className="h-3 w-3 rounded-full bg-amber-300/80" />
-          <span aria-hidden className="h-3 w-3 rounded-full bg-emerald-400/80" />
-          <span className="ml-2 truncate font-mono text-xs text-neutral-400">
+    <div ref={windowRef} className="terminal-window terminal-size" data-open={phase !== "closed"}>
+      <div className="pen-box bg-card">
+        <div className="relative flex h-10 items-center gap-2 px-4">
+          <span aria-hidden className="pen-line absolute inset-x-1 -bottom-1 text-pen/60" />
+          {/* uneven corner radii, so the three circles look drawn by hand */}
+          <span aria-hidden className="h-3 w-3 rounded-[42%_58%_50%_50%/55%_45%_58%_42%] border-2 border-pen" />
+          <span aria-hidden className="h-3 w-3 rounded-[55%_45%_42%_58%/48%_58%_42%_52%] border-2 border-pen" />
+          <span aria-hidden className="h-3 w-3 rounded-[48%_52%_58%_42%/42%_52%_48%_58%] border-2 border-pen" />
+          <span className="ml-2 truncate text-xs text-muted-foreground">
             {PROMPT_USER}@{PROMPT_HOST}: ~
           </span>
         </div>
 
         <div className="terminal-body">
           <div>
-            <span aria-hidden className="terminal-sweep" />
-            <span aria-hidden className="terminal-crt" />
             <div
               ref={scrollRef}
               onClick={focusInput}
-              className="terminal-glow h-(--screen) cursor-text overflow-y-auto px-4 py-3 font-mono text-[13px] leading-[1.5] md:text-sm"
+              className="h-(--screen) cursor-text overflow-y-auto px-4 py-3 text-[13px] leading-[1.5] md:text-sm"
             >
               <div role="log" aria-live="polite" aria-label="Terminal output">
                 {entries.map((entry) => (
@@ -273,7 +270,7 @@ export function TerminalWindow() {
                     {entry.input !== undefined && (
                       <div className="flex gap-2">
                         <Prompt />
-                        <span className="whitespace-pre-wrap break-all text-neutral-100">{entry.input}</span>
+                        <span className="whitespace-pre-wrap break-all">{entry.input}</span>
                       </div>
                     )}
                     {entry.lines.map((line, i) => (
@@ -286,7 +283,7 @@ export function TerminalWindow() {
               {!ready && (
                 <div className="flex items-center gap-2" aria-hidden>
                   <Prompt />
-                  <span className="text-neutral-100">
+                  <span>
                     {typed}
                     <span className="terminal-cursor" />
                   </span>
@@ -306,8 +303,8 @@ export function TerminalWindow() {
                   readOnly={busy}
                   className={cn(
                     // 16px on touch screens: iPhones zoom the page in when a smaller input gets the focus.
-                    "min-w-0 flex-1 bg-transparent text-neutral-100 outline-none placeholder:text-neutral-400 pointer-coarse:text-base",
-                    busy ? "caret-transparent" : "caret-amber-300"
+                    "min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground pointer-coarse:text-base",
+                    busy ? "caret-transparent" : "caret-pen"
                   )}
                   placeholder={busy ? "" : "help"}
                   spellcheck={false}
@@ -318,17 +315,17 @@ export function TerminalWindow() {
                 />
               </label>
             </div>
-            <div className="flex h-(--bar) items-center gap-1.5 overflow-x-auto border-t border-neutral-800 bg-neutral-900 px-3 [scrollbar-width:none]">
+            <div className="no-scrollbar flex h-(--bar) items-center gap-2.5 overflow-x-auto border-t-2 border-dotted border-pen/50 px-3 sm:px-4">
               {busy ? (
                 <button
                   type="button"
                   onClick={() => running.current?.abort()}
-                  className="h-7 shrink-0 rounded px-2.5 font-mono text-xs text-rose-300 pointer-coarse:h-9 ring-1 ring-rose-400/40 transition-colors hover:bg-rose-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
+                  className="pen-box-sm h-7 shrink-0 bg-card px-2 text-xs text-rose-700 transition-colors hover:bg-rose-500/10 pointer-coarse:h-9 dark:text-rose-300"
                 >
                   ^C stop
                 </button>
               ) : (
-                <span className="shrink-0 pr-1 font-mono text-xs text-neutral-400">try</span>
+                <span className="shrink-0 pr-1 text-xs text-muted-foreground max-[22rem]:hidden">try</span>
               )}
               {SUGGESTIONS.map((command) => (
                 <button
@@ -336,7 +333,7 @@ export function TerminalWindow() {
                   type="button"
                   onClick={() => execute(command)}
                   disabled={!ready || busy}
-                  className="h-7 shrink-0 rounded px-2.5 font-mono text-xs text-neutral-300 pointer-coarse:h-9 ring-1 ring-neutral-700 transition-colors hover:bg-neutral-800 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 disabled:opacity-40"
+                  className="pen-box-sm h-7 shrink-0 bg-card px-2 text-xs text-pen transition-colors hover:bg-pen/12 pointer-coarse:h-9 disabled:opacity-50"
                 >
                   {command}
                 </button>

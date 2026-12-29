@@ -1,83 +1,88 @@
-import bread from "@/assets/img/bread2.svg"
-import clouds from "@/assets/img/clouds.svg"
-import coffee from "@/assets/img/coffee2.svg"
-import flower from "@/assets/img/flower3.svg"
-import milk from "@/assets/img/milk.svg"
-import mountain from "@/assets/img/mountain.svg"
-import pencil from "@/assets/img/pencil.svg"
-import photo from "@/assets/img/photo.svg"
-import tapeImage from "@/assets/img/tape.svg"
-import toast from "@/assets/img/toast.svg"
-import tree from "@/assets/img/tree.svg"
+import * as React from "react"
+import { Pen } from "@/components/ui/pen"
 import { PROFILE, SOCIALS } from "@/data"
+import { usePauseOffscreen } from "@/lib/usePauseOffscreen"
 import { cn } from "@/lib/utils"
 
-// Decorative images around the footer text. Images this small are inlined into the JS file at build
-// time (data URI), so they need no request of their own.
-// They keep to the parts without text. The bottom right corner stays empty, because the back to top
-// button covers it at the end of the page.
-const DECORATIONS = [
-  [tapeImage, "left-1/2 top-0 -translate-x-1/2 h-6 opacity-70"],
-  [mountain, "left-4 bottom-4 h-14 opacity-60 lg:h-16"],
-  [tree, "left-28 bottom-4 h-14 opacity-70 lg:left-32 lg:h-16"],
-  [flower, "hidden right-8 top-6 h-12 rotate-3 opacity-95 lg:block"],
-  [coffee, "hidden right-24 top-7 h-12 opacity-90 lg:block"],
-  [clouds, "hidden right-44 top-4 h-12 opacity-60 lg:block"],
-  [photo, "hidden right-[22rem] top-4 h-16 rotate-2 opacity-90 lg:block"],
-  [pencil, "hidden right-[29rem] top-4 h-16 rotate-6 opacity-95 lg:block"],
-  [toast, "hidden left-48 bottom-4 h-12 rotate-3 opacity-95 xl:block"],
-  [milk, "hidden right-52 bottom-5 h-12 -rotate-2 opacity-90 xl:block"],
-  [bread, "hidden right-64 bottom-5 h-10 -rotate-6 opacity-95 xl:block"],
-] as const
-
-// Each social link is taped on at a slight angle, with the tape on a different corner.
 const LINKS = [
-  { label: "GitHub", href: SOCIALS.github, tilt: "-rotate-1", tape: "-right-2 -top-2" },
-  { label: "LinkedIn", href: SOCIALS.linkedin, tilt: "rotate-1", tape: "-left-2 -bottom-2" },
-  { label: "Instagram", href: SOCIALS.instagram, tilt: "-rotate-2", tape: "-right-2 -bottom-2" },
-  { label: "Email", href: SOCIALS.email && `mailto:${SOCIALS.email}`, tilt: "rotate-2", tape: "-left-2 -top-2" },
+  { label: "GitHub", href: SOCIALS.github },
+  { label: "LinkedIn", href: SOCIALS.linkedin },
+  { label: "Instagram", href: SOCIALS.instagram },
+  { label: "Email", href: SOCIALS.email && `mailto:${SOCIALS.email}` },
 ]
 
-export function Footer() {
+/** [drawing, left edge, bottom edge, width, height, movement]. In --u (index.css); left counts from the middle of the screen. */
+const SCENE: [name: string, left: number, bottom: number, width: number, height: number, move?: string][] = [
+  ["sunny", 13.5, 4.8, 7, 7, "rays"],
+  ["cloud", -72, 7, 9, 4, "drift"],
+  ["cloud", -50, 7.6, 9, 4, "drift"],
+  ["cloud", -34, 8.3, 7.4, 3.2, "drift"],
+  ["cloud", 0.5, 7.4, 9, 4, "drift"],
+  ["cloud", 25, 8, 7.4, 3.2, "drift"],
+  ["cloud", 58, 7.2, 9, 4, "drift"],
+  ["mountains", -83, 0.2, 23.5, 11],
+  ["mountains", -25, 0.2, 23.5, 11],
+  ["mountains", 33, 0.2, 23.5, 11],
+  ["pine", -61, 0.4, 3.6, 5.4, "sway"],
+  ["pine", -55, 0.4, 4.4, 6.6, "sway"],
+  ["pine", -50, 0.4, 3, 4.5, "sway"],
+  ["pine", -38, 0.4, 3.6, 5.4, "sway"],
+  ["pine", -31, 0.4, 2.7, 4, "sway"],
+  ["pine", -0.5, 0.4, 3.6, 5.4, "sway"],
+  ["pine", 4, 0.4, 2.7, 4, "sway"],
+  ["pine", 11.5, 0.4, 2.4, 3.6, "sway"],
+  ["pine", 21.5, 0.4, 3.4, 5.1, "sway"],
+  ["pine", 26, 0.4, 2.6, 3.9, "sway"],
+  ["pine", 37, 0.4, 3.8, 5.7, "sway"],
+  ["pine", 42, 0.4, 2.8, 4.2, "sway"],
+  ["pine", 60, 0.4, 4.2, 6.3, "sway"],
+  ["pine", 65.5, 0.4, 3, 4.5, "sway"],
+  ["pine", 74, 0.4, 3.6, 5.4, "sway"],
+]
+
+/** The landscape that closes the page. Clouds, sun and trees move on their own. */
+function Landscape() {
+  const u = (n: number) => `calc(${n} * var(--u))`
   return (
-    <footer id="social" className="relative border-t border-border bg-transparent">
-      <div aria-hidden className="pointer-events-none absolute inset-0 z-0">
-        {DECORATIONS.map(([src, position]) => (
-          <img key={position} src={src} className={cn("absolute", position)} alt="" loading="lazy" decoding="async" />
-        ))}
-      </div>
-      <div className="relative z-10 mx-auto max-w-6xl px-4 pb-24 pt-10 lg:pb-10">
-        <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
-          <div className="flex flex-wrap items-center justify-center gap-3">
-            {LINKS.map(({ label, href, tilt, tape }) => {
-              if (!href) return null
-              const external = !href.startsWith("mailto:")
-              return (
-                <a
-                  key={label}
-                  href={href}
-                  target={external ? "_blank" : undefined}
-                  rel={external ? "noreferrer" : undefined}
-                  className={cn(
-                    "relative inline-flex items-center rounded-md border border-border bg-background px-3 py-1 text-sm font-medium transition-transform hover:-translate-y-1 hover:rotate-0 hover:shadow hover:bg-accent pointer-coarse:min-h-11",
-                    tilt
-                  )}
-                >
-                  {/* underline that grows on hover (.link-grow in index.css) */}
-                  <span className="link-grow">{label}</span>
-                  <span className={cn("pointer-events-none absolute h-3 w-8 bg-[url('@/assets/img/tape.svg')] bg-contain bg-no-repeat", tape)} />
-                </a>
-              )
-            })}
-          </div>
+    <div aria-hidden className="landscape mt-8 text-pen">
+      {SCENE.map(([name, left, bottom, width, height, move], i) => (
+        <Pen
+          key={i}
+          name={name}
+          // Phones only show the middle part, so what lies far outside it is not drawn there.
+          className={cn("absolute origin-bottom", move, Math.abs(left) > 26 && "max-[30rem]:hidden")}
+          style={{ left: `calc(50% + ${left} * var(--u))`, bottom: u(bottom), width: u(width), height: u(height), "--d": `${i * -1.1}s` } as React.CSSProperties}
+        />
+      ))}
+      <div className="pen-line absolute -inset-x-6 bottom-0" />
+    </div>
+  )
+}
+
+export function Footer() {
+  const footerRef = React.useRef<HTMLElement | null>(null)
+  usePauseOffscreen(footerRef)
+  return (
+    <footer ref={footerRef} id="social" className="scroll-mt-20 pt-4 md:scroll-mt-24">
+      <div className="page-width">
+        <div aria-hidden className="pen-line text-pen/50" />
+        <div className="flex flex-wrap gap-x-5 pt-6 font-hand text-2xl leading-none sm:gap-x-8 sm:text-3xl">
+          {LINKS.map(({ label, href }) => {
+            if (!href) return null
+            const external = !href.startsWith("mailto:")
+            return (
+              <a key={label} href={href} target={external ? "_blank" : undefined} rel={external ? "noreferrer" : undefined} className="py-2.5">
+                <span className="pen-link">{label}</span>
+              </a>
+            )
+          })}
         </div>
-        <p className="mt-6 text-center text-2xl md:text-3xl italic font-handwriting -rotate-1">I yearn for meaningful work and genuine connections.</p>
-        <p className="mt-4 text-center text-sm text-neutral-600">
-          <span className="inline-block rounded-md ghibli-pill px-2 py-1">
-            © {new Date().getFullYear()} {PROFILE.name} · brewed with coffee and late-night commits.
-          </span>
+        <p className="mt-6 font-hand text-4xl leading-tight md:text-5xl">I yearn for meaningful work and genuine connections.</p>
+        <p className="mt-5 text-sm leading-relaxed text-muted-foreground">
+          © {new Date().getFullYear()} {PROFILE.name} · brewed with coffee and late-night commits.
         </p>
       </div>
+      <Landscape />
     </footer>
   )
 }

@@ -9,7 +9,9 @@ Live at <https://hilmy.net>, self-hosted on a home server behind a Cloudflare Tu
 
 - Preact (components are written against the React API and bundled through `preact/compat`), TypeScript, Vite, Tailwind CSS
 - The page is prerendered into `index.html` at build time (`src/prerender.tsx`) and hydrated in the browser
-- Lucide icons; Inter, JetBrains Mono and Patrick Hand via Fontsource
+- Notebook look: pen drawings in `src/assets/pen/`, titles in a font based on Hilmy's own handwriting
+  (`src/assets/hilmy-hand.woff2`), text in JetBrains Mono via Fontsource
+- "Download CV" button: appears after a build in which `src/assets/cv.pdf` exists
 - `server/netapi.mjs`: optional Node backend that runs the terminal's network tools (see [server/README.md](server/README.md))
 
 ## Development

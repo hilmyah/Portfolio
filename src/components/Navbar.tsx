@@ -1,18 +1,8 @@
 import * as React from "react"
 import { createPortal } from "react-dom"
-import { Menu, Moon, Sun, X } from "lucide-react"
-import bolt from "@/assets/img/bolt.svg"
-import cassette from "@/assets/img/cassette.svg"
-import cat from "@/assets/img/cat.svg"
-import pick from "@/assets/img/pick.svg"
-import starburst from "@/assets/img/starburst.svg"
-import stickerHeart from "@/assets/img/sticker-heart.svg"
-import stickerStar from "@/assets/img/sticker-star.svg"
-import tearPaper from "@/assets/img/tear-paper.svg"
-import ticket from "@/assets/img/ticket.svg"
-import washi2 from "@/assets/img/washi-2.svg"
-import washi from "@/assets/img/washi.svg"
 import { Button } from "@/components/ui/button"
+import { Pen } from "@/components/ui/pen"
+import { SITES } from "@/data"
 import { prefersReducedMotion, toggleTheme } from "@/lib/theme"
 
 const SECTIONS = [
@@ -22,13 +12,7 @@ const SECTIONS = [
   { id: "social", label: "Social" },
 ]
 
-// Small stickers in the strip below the navbar (desktop). Odd indexes bob up and down, even indexes
-// drift sideways. They are small enough to be inlined into the JS at build time (data URI).
-const STRIP = [washi, stickerStar, cassette, stickerHeart, cat, pick, ticket, washi2, tearPaper, starburst, bolt]
-
-const LINK_CLASS = "nav-link px-3 py-2.5 rounded-md hover:bg-accent/60"
-
-// Theme switch with five sheets of paper that open one after another. The theme changes while the
+// Theme switch with five notebook pages that open one after another. The theme changes while the
 // middle sheet covers the screen, and the overlay is removed after the last sheet has finished.
 const FLIP_SHEETS = 5
 const FLIP_STAGGER_MS = 80
@@ -112,6 +96,34 @@ function useActiveSection() {
   return active
 }
 
+/** Links to the other sites on this domain. */
+function SiteList() {
+  return (
+    <ul className="divide-y-2 divide-dotted divide-pen/40">
+      {SITES.map(({ host, about, live }) => {
+        const text = <span className="mt-2.5 block font-mono text-xs text-muted-foreground">{about}</span>
+        return (
+          <li key={host} className="text-2xl leading-none">
+            {live ? (
+              <a href={`https://${host}/`} className="block py-4">
+                <span className="pen-link">{host}</span>
+                {text}
+              </a>
+            ) : (
+              <div className="py-4">
+                <span className="flex justify-between gap-6">
+                  {host} <span className="text-pen-green">soon</span>
+                </span>
+                {text}
+              </div>
+            )}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 export function Navbar() {
   const [menuOpen, setMenuOpen] = React.useState(false)
   const menuButton = React.useRef<HTMLButtonElement | null>(null)
@@ -121,7 +133,7 @@ export function Navbar() {
   // Plain links: the browser scrolls and moves the keyboard position along, so the next Tab lands
   // inside the section. The scroll margin in .page-section keeps it clear of the navbar.
   const sectionLink = (id: string, label: string) => (
-    <a key={id} href={`#${id}`} className={LINK_CLASS} aria-current={active === id ? "location" : undefined} onClick={() => setMenuOpen(false)}>
+    <a key={id} href={`#${id}`} className="nav-link px-3 py-2" aria-current={active === id ? "location" : undefined} onClick={() => setMenuOpen(false)}>
       {label}
     </a>
   )
@@ -133,53 +145,48 @@ export function Navbar() {
         setMenuOpen(false)
         menuButton.current?.focus()
       }}
-      className="sticky top-2 z-50 mx-2 rounded-3xl border border-border overflow-hidden backdrop-blur supports-[backdrop-filter]:bg-background/70 shadow-[0_10px_30px_-15px_rgba(0,0,0,0.35)]"
+      className="margin-line sticky top-0 z-50 bg-background font-hand text-3xl leading-none"
     >
-      <nav className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 short:py-1">
-        <a href="#hero" className="flex items-center gap-2 py-2 font-black tracking-tight text-xl md:text-2xl">
+      <nav className="page-width flex items-center justify-between gap-4 py-3 short:py-1">
+        <a href="#hero" className="flex items-center gap-2.5 py-1 text-4xl leading-none">
           {/* Link name for screen readers: "Hilmy. Back to top". The visible text has to be part
               of that name (WCAG 2.5.3), so there is no aria-label. */}
-          <img src="/icons/logo-temp.svg" width={28} height={28} alt="" className="h-7 w-7 rounded-sm border border-border bg-card" />
+          <img src="/icons/logo-temp.svg" width={36} height={36} alt="" className="sway h-9 w-9 rounded-md" />
           Hilmy.<span className="sr-only"> Back to top</span>
         </a>
         <div className="hidden md:flex items-center gap-1">
           {SECTIONS.map(({ id, label }) => sectionLink(id, label))}
-          <Button variant="ghost" size="icon" aria-label="Toggle theme" onClick={flip}>
+          <button type="button" popoverTarget="more" className="nav-link flex items-center gap-1.5 px-3 py-2">
+            More <Pen name="down" className="h-4 w-4 text-pen" />
+          </button>
+          <div id="more" popover="auto" className="more-menu">
+            <SiteList />
+          </div>
+          <Button aria-label="Toggle theme" onClick={flip}>
             {/* The theme icon and label are chosen by CSS (the .dark class from theme-init.js),
                 not by state: the prerendered HTML does not know the visitor's theme yet, and it
                 has to match the first render in the browser. */}
-            <Sun className="hidden h-5 w-5 dark:block" />
-            <Moon className="h-5 w-5 dark:hidden" />
+            <Pen name="sun" className="hidden h-7 w-7 dark:block" />
+            <Pen name="moon" className="h-7 w-7 dark:hidden" />
           </Button>
         </div>
         <div className="md:hidden">
-          <Button ref={menuButton} variant="ghost" size="icon" aria-label="Menu" aria-expanded={menuOpen} aria-controls="mobile-menu" onClick={() => setMenuOpen((v) => !v)}>
-            {menuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          <Button ref={menuButton} aria-label="Menu" aria-expanded={menuOpen} aria-controls="mobile-menu" onClick={() => setMenuOpen((v) => !v)}>
+            <Pen name={menuOpen ? "close" : "menu"} className="h-7 w-7" />
           </Button>
         </div>
       </nav>
 
-      <div className="hidden md:block short:hidden border-t border-border">
-        <div className="relative overflow-hidden">
-          <div className="mx-auto max-w-6xl px-4 py-2 grid grid-flow-col auto-cols-fr gap-3">
-            {STRIP.map((src, i) => (
-              <span
-                key={i}
-                aria-hidden
-                className={`h-7 w-full bg-center bg-no-repeat bg-contain ${i % 2 ? "animate-bob" : "animate-drift"}`}
-                style={{ "--r": `${i % 2 ? 1 : -1}deg`, backgroundImage: `url("${src}")` } as React.CSSProperties}
-              />
-            ))}
-          </div>
-        </div>
-      </div>
-
       {menuOpen && (
-        <div id="mobile-menu" className="md:hidden border-t border-border bg-background">
-          <div className="mx-auto max-w-6xl px-4 py-3 flex flex-col gap-2">
+        // The header is sticky, so on low screens the menu has to scroll by itself.
+        <div id="mobile-menu" className="max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain md:hidden">
+          <div className="page-width flex flex-col items-start gap-2 pb-5">
             {SECTIONS.map(({ id, label }) => sectionLink(id, label))}
-            <Button variant="outline" onClick={flip} className="mt-2">
-              {/* one wrapping span: Button is a flex box with a gap, which would space every direct child */}
+            <div className="mx-3 mt-1 w-full max-w-xs border-t-2 border-dotted border-pen/40">
+              <SiteList />
+            </div>
+            <Button variant="outline" onClick={flip} className="ml-3 mt-2">
+              {/* one wrapping span: Button is a flex box, which would drop the space before "Mode" */}
               <span>
                 <span className="dark:hidden">Dark</span>
                 <span className="hidden dark:inline">Light</span> Mode
@@ -188,6 +195,8 @@ export function Navbar() {
           </div>
         </div>
       )}
+
+      <div aria-hidden className="pen-line absolute inset-x-0 -bottom-1 text-pen/50" />
 
       {overlay}
     </header>

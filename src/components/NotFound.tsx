@@ -43,27 +43,23 @@ export function NotFound() {
   }
 
   return (
-    // pb-4: the stickers above the hero photo stick out at the top and must not cover this box.
-    <div className="mx-auto max-w-6xl px-4 pb-4 pt-6">
-      <section
-        aria-label="Page not found"
-        className="rounded-xl border border-neutral-800 bg-neutral-950 px-4 py-3 font-mono text-[13px] leading-[1.6] text-neutral-200 card-shadow md:text-sm"
-      >
+    <div className="page-width pt-8">
+      <section aria-label="Page not found" className="pen-box bg-card px-4 py-3 text-[13px] leading-[1.6] md:text-sm">
         <p className="break-words">
-          <span className="text-emerald-300">
+          <span className="text-emerald-700 dark:text-emerald-300">
             {PROMPT_USER}@{PROMPT_HOST}
           </span>
-          <span className="text-neutral-500">:</span>
-          <span className="text-sky-300">~</span>
-          <span className="text-neutral-500">$</span> cd {path}
+          <span className="text-muted-foreground">:</span>
+          <span className="text-pen">~</span>
+          <span className="text-muted-foreground">$</span> cd {path}
         </p>
-        <p className="break-words text-rose-300">bash: cd: {path}: No such file or directory</p>
+        <p className="break-words text-rose-700 dark:text-rose-300">bash: cd: {path}: No such file or directory</p>
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="text-neutral-400">Page not found.</span>
+          <span className="text-muted-foreground">Page not found.</span>
           <button
             type="button"
             onClick={goHome}
-            className="h-7 rounded px-2.5 text-xs text-neutral-300 pointer-coarse:h-9 ring-1 ring-neutral-700 transition-colors hover:bg-neutral-800 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+            className="pen-box-sm h-7 shrink-0 bg-card px-2.5 text-xs text-pen transition-colors hover:bg-pen/12 pointer-coarse:h-9"
           >
             cd ~
           </button>

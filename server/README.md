@@ -14,11 +14,12 @@ Every option of the tool works, except the ones in the last column.
 | `traceroute` | system `traceroute` | `-d`, `-g`, `-i`, `-r`, `-s`, `--fwmark`; `-D`, `-M`, `-O`, `-P`, `-T` need raw sockets |
 | `rdap` | system `rdap` (OpenRDAP client) | `-C`, `-K`, `-P`, `-e`, `--cache-dir`, `--bs-url`; `-s` and URLs only for servers on IANA's list |
 | `whois` | built in (TCP 43, follows IANA, registry and registrar referrals) | `-p` only 43 |
+| `cert` | built in (shows the certificate a TLS server presents, valid or not) | `-p` only 443, 465, 853, 993, 995 or 8443 |
 
 Pipes (`| grep`, `head`, `tail`, `sort`, `uniq`, `wc`) are handled by the terminal in the browser, not here.
 
 The API is optional. Without it, `dig`, `whois`, `rdap` and `ping` fall back to browser-based lookups with fewer
-options, and `nslookup`, `host` and `traceroute` report that the backend is not reachable.
+options, and `nslookup`, `host`, `traceroute` and `cert` report that the backend is not reachable.
 
 ## What it is not
 
@@ -37,6 +38,8 @@ passes through `sh`.
 - The unit mounts `server/resolv.conf` over `/etc/resolv.conf` for this service, so `rdap` and
   `traceroute` use public resolvers.
 - The server's own IPv6 network (/64) counts as private too: its addresses are public, but they are the LAN.
+  So does the public IPv4 address of the connection, looked up every 10 minutes: seen from inside, the home
+  router itself answers on it.
 - The systemd unit repeats the address rule in the kernel (`IPAddressDeny=`), so even a bug in the filter
   cannot reach private ranges, and it hides the home directory except this folder.
 - DNS tools query `1.1.1.1` unless the visitor names another public resolver.
@@ -82,6 +85,8 @@ nginx -t && systemctl reload nginx
 ```
 
 After pulling changes to `netapi.mjs`, run `systemctl restart hilmy-netapi`.
+
+`npm test` checks that private addresses and other ports are refused.
 
 ## Troubleshooting
 

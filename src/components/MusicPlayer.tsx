@@ -1,10 +1,11 @@
 import * as React from "react"
-import { Pause, Play, Repeat, Shuffle, SkipBack, SkipForward, Volume2 } from "lucide-react"
 import { SONGS } from "@/data"
 import { ScrollingText } from "@/components/ScrollingText"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader } from "@/components/ui/card"
+import { Pen } from "@/components/ui/pen"
 import { Slider } from "@/components/ui/slider"
+import { cn } from "@/lib/utils"
 
 type PlayerState = {
   index: number
@@ -36,11 +37,9 @@ function nextIndex(s: PlayerState) {
   return others[Math.floor(Math.random() * others.length)]
 }
 
-const toggleClass = (active: boolean) =>
-  "relative " +
-  (active
-    ? "bg-accent text-foreground after:absolute after:bottom-1 after:left-1/2 after:h-1 after:w-1 after:-translate-x-1/2 after:rounded-full after:bg-current"
-    : "text-muted-foreground")
+const toggleClass = (active: boolean) => (active ? "text-pen" : "text-muted-foreground")
+
+const ICON = "h-6 w-6"
 
 /** Shuffle hint: shown on hover (mouse) or briefly after a click or tap (touch screens have no hover). */
 function ShuffleHint() {
@@ -57,17 +56,16 @@ function ShuffleHint() {
 
   return (
     <span className="group relative inline-flex">
-      <Button variant="ghost" size="icon" className={toggleClass(false) + " cursor-help"} onClick={flash} aria-disabled="true" aria-label="Shuffle" aria-describedby={id}>
-        <Shuffle className="h-5 w-5" />
+      <Button className={toggleClass(false) + " cursor-help"} onClick={flash} aria-disabled="true" aria-label="Shuffle" aria-describedby={id}>
+        <Pen name="shuffle" className={ICON} />
       </Button>
       <span
         id={id}
         role="tooltip"
         data-show={show}
-        className="pointer-events-none absolute bottom-full left-0 z-20 mb-2 w-max max-w-[13rem] translate-y-1 rounded-md border border-border bg-popover px-2.5 py-1.5 text-xs leading-snug text-popover-foreground opacity-0 shadow-md transition duration-150 group-hover:translate-y-0 group-hover:opacity-100 group-has-[:focus-visible]:translate-y-0 group-has-[:focus-visible]:opacity-100 data-[show=true]:translate-y-0 data-[show=true]:opacity-100"
+        className="pointer-events-none absolute bottom-full left-0 z-20 mb-2 w-max max-w-[13rem] translate-y-1 pen-box-sm bg-card px-2.5 py-1.5 text-xs leading-snug opacity-0 transition duration-150 group-hover:translate-y-0 group-hover:opacity-100 group-has-[:focus-visible]:translate-y-0 group-has-[:focus-visible]:opacity-100 data-[show=true]:translate-y-0 data-[show=true]:opacity-100"
       >
         {SHUFFLE_HINT}
-        <span aria-hidden className="absolute left-3.5 top-full -mt-1 h-2 w-2 rotate-45 border-b border-r border-border bg-popover" />
       </span>
     </span>
   )
@@ -182,38 +180,33 @@ function Player({ minimal = false }: PlayerProps) {
 
   return (
     // @container: the sizes below follow the width of the player itself, not of the screen.
-    <Card className="@container min-w-0 overflow-hidden card-shadow">
+    <Card className="@container min-w-0">
       <CardHeader>
         <div className="grid grid-cols-[32%_minmax(0,1fr)] items-center gap-4 @md:grid-cols-[40%_minmax(0,1fr)] @md:gap-6">
           {/* The record (.vinyl) slides out from behind the cover and spins while a song is playing. */}
           <div className="relative">
-            <span aria-hidden className="vinyl" data-playing={state.playing} />
-            <div className={`relative z-10 aspect-square overflow-hidden rounded-md border border-border bg-muted ${state.playing ? "animate-wobble-soft shadow-lg" : ""}`}>
+            <Pen name="record" className="vinyl text-pen" data-playing={state.playing} />
+            <div className={`relative aspect-square ${state.playing ? "animate-wobble-soft" : ""}`}>
               <img src={song.albumArt} alt="current album art" className="h-full w-full object-cover" />
-              <span aria-hidden className="pointer-events-none absolute -left-1 -top-1 h-2 w-5 bg-[url('@/assets/img/tape.svg')] bg-contain bg-no-repeat @md:h-4 @md:w-10" />
-              <span aria-hidden className="pointer-events-none absolute -right-1 -top-1 h-2 w-5 rotate-6 bg-[url('@/assets/img/tape.svg')] bg-contain bg-no-repeat @md:h-4 @md:w-10" />
-              <span aria-hidden className="absolute right-[6%] top-[6%] h-[28%] w-0.5 bg-black/50 origin-top rotate-12 rounded-full" />
             </div>
           </div>
           <div className="min-w-0">
             {!minimal && (
               <>
-                <div className="relative inline-block -rotate-1 rounded-md border border-border bg-accent/40 px-3 py-1.5 shadow @md:py-2">
-                  <p className="font-handwriting text-base italic leading-snug @md:text-lg @lg:text-2xl" aria-live="polite">
-                    {song.lyric?.trim() ? `“${song.lyric}”` : "Speak your mind, and let the music play."}
-                  </p>
-                </div>
-                <div className="mt-3 flex items-end gap-3">
-                  <div className="hidden items-end gap-1 @md:flex" aria-hidden>
+                <p className="font-hand text-2xl leading-none text-pen @md:text-3xl" aria-live="polite">
+                  {song.lyric?.trim() ? `“${song.lyric}”` : "Speak your mind, and let the music play."}
+                </p>
+                <div className="mt-4 flex items-end gap-3">
+                  <div className="min-w-0 flex-1">
+                    <ScrollingText text={song.title} className="font-hand text-2xl @xs:text-3xl @lg:text-4xl" />
+                    <ScrollingText text={song.artist} className="text-sm text-muted-foreground" />
+                  </div>
+                  <div className="hidden items-end gap-1 pb-1 @md:flex" aria-hidden>
                     {[0, 100, 200, 300, 400].map((delay) => (
                       <span key={delay} className="eq-bar">
                         <span className={state.playing ? "animate-eq" : undefined} style={{ animationDelay: `${delay}ms` }} />
                       </span>
                     ))}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <ScrollingText text={song.title} className="text-xl font-black @lg:text-2xl" />
-                    <ScrollingText text={song.artist} className="text-sm text-muted-foreground @md:text-base" />
                   </div>
                 </div>
               </>
@@ -224,7 +217,6 @@ function Player({ minimal = false }: PlayerProps) {
       <CardContent className="space-y-3">
         <div className="flex items-center gap-2">
           {!minimal && <span className="w-10 text-xs tabular-nums">{formatTime(state.progress)}</span>}
-          {/* The played part uses the album cover gradient (.seek-fill in index.css). */}
           <Slider
             min={0}
             max={Math.max(state.duration, 0.00001)}
@@ -232,54 +224,49 @@ function Player({ minimal = false }: PlayerProps) {
             value={state.progress}
             onChange={(e) => seek(Number(e.currentTarget.value))}
             aria-label="Seek"
-            className="seek-fill"
             style={{ "--p": `${percent}%` } as React.CSSProperties}
           />
           {!minimal && <span className="w-10 text-xs tabular-nums text-right">{formatTime(state.duration)}</span>}
         </div>
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1 @md:gap-2 pointer-coarse:mx-auto pointer-coarse:gap-2">
+          <div className="flex items-center gap-0.5 @md:gap-2 pointer-coarse:mx-auto @xs:pointer-coarse:gap-2">
             {SINGLE_TRACK ? (
               <ShuffleHint />
             ) : (
               <Button
-                variant="ghost"
-                size="icon"
                 className={toggleClass(state.shuffle)}
                 onClick={() => setState((s) => ({ ...s, shuffle: !s.shuffle }))}
                 aria-pressed={state.shuffle}
                 aria-label="Shuffle"
                 title={state.shuffle ? "Shuffle: on" : "Shuffle: off"}
               >
-                <Shuffle className="h-5 w-5" />
+                <Pen name="shuffle" className={ICON} />
               </Button>
             )}
-            <Button variant="ghost" size="icon" onClick={prev} aria-label="Previous">
-              <SkipBack className="h-5 w-5" />
+            <Button onClick={prev} aria-label="Previous">
+              <Pen name="previous" className={ICON} />
             </Button>
-            <Button variant="secondary" size="icon" onClick={togglePlay} aria-label={state.playing ? "Pause" : "Play"}>
-              {state.playing ? <Pause className="h-6 w-6" /> : <Play className="h-6 w-6" />}
+            <Button variant="play" data-playing={state.playing} onClick={togglePlay} aria-label={state.playing ? "Pause" : "Play"}>
+              <Pen name={state.playing ? "pause" : "play"} className="relative h-7 w-7" />
             </Button>
-            <Button variant="ghost" size="icon" onClick={next} aria-label="Next">
-              <SkipForward className="h-5 w-5" />
+            <Button onClick={next} aria-label="Next">
+              <Pen name="next" className={ICON} />
             </Button>
             <Button
-              variant="ghost"
-              size="icon"
               className={toggleClass(state.repeat)}
               onClick={() => setState((s) => ({ ...s, repeat: !s.repeat }))}
               aria-pressed={state.repeat}
               aria-label="Repeat"
               title={state.repeat ? "Repeat this song: on" : "Repeat this song: off"}
             >
-              <Repeat className="h-5 w-5" />
+              <Pen name="repeat" className={ICON} />
             </Button>
           </div>
           {/* Not on touch screens: iPhones and iPads ignore the volume of a web page, and phones have volume keys. */}
           <div className="flex min-w-0 flex-1 items-center justify-end gap-2 pointer-coarse:hidden">
             {!minimal && (
               <>
-                <Volume2 className="h-4 w-4 shrink-0" />
+                <Pen name="volume" className={cn(ICON, "shrink-0")} />
                 <Slider
                   min={0}
                   max={1}
@@ -290,7 +277,7 @@ function Player({ minimal = false }: PlayerProps) {
                     setState((s) => ({ ...s, volume }))
                   }}
                   aria-label="Volume"
-                  className="seek-fill min-w-10 max-w-28"
+                  className="min-w-10 max-w-28"
                   style={{ "--p": `${state.volume * 100}%` } as React.CSSProperties}
                 />
               </>

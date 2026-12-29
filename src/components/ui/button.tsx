@@ -1,38 +1,38 @@
 import * as React from "react"
+import { Pen } from "@/components/ui/pen"
 import { cn } from "@/lib/utils"
 
-type Variant = "default" | "ghost" | "outline" | "secondary"
-type Size = "sm" | "md" | "lg" | "icon"
+type Variant = "icon" | "play" | "outline"
 
-export type ButtonProps = React.ComponentProps<"button"> & {
-  variant?: Variant
-  size?: Size
-}
+export type ButtonProps = React.ComponentProps<"button"> & { variant?: Variant }
 
 const variantClasses: Record<Variant, string> = {
-  default: "bg-primary text-primary-foreground hover:bg-primary/90 shadow-[0_2px_0_#0002]",
-  ghost: "hover:bg-accent/60",
-  outline: "border border-border bg-background hover:bg-accent/60 text-foreground",
-  secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80 border border-border",
+  icon: "h-10 w-10 pointer-coarse:h-11 pointer-coarse:w-11",
+  play: "h-14 w-14 text-pen",
+  outline: "pen-box-sm h-11 bg-card px-4 font-hand text-2xl hover:text-pen",
 }
 
-const sizeClasses: Record<Size, string> = {
-  sm: "h-8 px-3 text-sm",
-  md: "h-10 px-4 pointer-coarse:h-11",
-  lg: "h-12 px-5 text-lg",
-  icon: "h-10 w-10 p-0 pointer-coarse:h-11 pointer-coarse:w-11",
+/**
+ * A circle drawn around the button. "play" always has one; "icon" gets one under the mouse and
+ * while the button is switched on (aria-pressed), the way one circles something in a notebook.
+ */
+const ringClasses = {
+  icon: "text-pen opacity-0 transition-opacity [--doodle-fill:none] group-hover/button:opacity-60 group-aria-pressed/button:opacity-100",
+  play: "transition-[rotate] duration-300 group-hover/button:rotate-45",
 }
 
-export function Button({ className, variant = "default", size = "md", ...props }: ButtonProps) {
+export function Button({ className, variant = "icon", children, ...props }: ButtonProps) {
   return (
     <button
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-[var(--radius-md)] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 disabled:pointer-events-none active:translate-y-[1px]",
+        "group/button relative inline-flex shrink-0 items-center justify-center transition-[color,scale] active:scale-90 disabled:pointer-events-none disabled:opacity-50",
         variantClasses[variant],
-        sizeClasses[size],
         className
       )}
       {...props}
-    />
+    >
+      {variant !== "outline" && <Pen name="ring" className={cn("ring-circle absolute inset-0 h-full w-full", ringClasses[variant])} />}
+      {children}
+    </button>
   )
 }

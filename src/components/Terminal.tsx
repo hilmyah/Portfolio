@@ -1,13 +1,13 @@
 import * as React from "react"
 import type { ComponentType } from "react"
 import { Reveal } from "@/components/Reveal"
+import { MarginDoodles } from "@/components/ui/pen"
 import { usePauseOffscreen } from "@/lib/usePauseOffscreen"
 
 type LoadState = { Window: ComponentType } | "waiting" | "failed"
 
 /**
- * The terminal code (about 11 KB gzip, plus the JetBrains Mono font) loads only when this section
- * is about to become visible. When the page opens, the bandwidth goes to the profile photo first.
+ * The terminal code (about 11 KB gzip) loads only when this section is about to become visible. When the page opens, the bandwidth goes to the profile photo first.
  * The terminal window is not visible while waiting anyway (see .terminal-window in index.css), so
  * an empty box as tall as the window is enough to keep the layout from shifting.
  */
@@ -53,9 +53,10 @@ export function Terminal() {
   const terminal = useTerminalWindow(sectionRef)
 
   return (
-    <section ref={sectionRef} id="terminal" className="page-section relative">
+    <section ref={sectionRef} id="terminal" className="page-section">
+      <MarginDoodles items={[["bolt", 3, 2], ["plug", 13, 8], ["wifi", 24, 3]]} />
       <Reveal>
-        <h2 className="font-black text-2xl md:text-3xl mb-6 underline-scribble inline-block">Terminal</h2>
+        <h2 className="heading">Terminal</h2>
       </Reveal>
       {typeof terminal === "object" ? (
         <terminal.Window />

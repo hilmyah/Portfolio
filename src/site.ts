@@ -13,6 +13,12 @@ export type Social = {
 export const SITE_DOMAIN = "hilmy.net"
 export const SITE_URL = `https://${SITE_DOMAIN}/`
 
+/** Other sites on this domain, for the "More" menu in the header. One that is not live yet shows as "soon", without a link. */
+export const SITES = [
+  { host: `notes.${SITE_DOMAIN}`, about: "blog, tutorials and docs", live: false },
+  { host: `tools.${SITE_DOMAIN}`, about: "more tools than the terminal", live: false },
+]
+
 export const SOCIALS: Social = {
   email: "andrahilmy558@gmail.com",
   github: "https://github.com/hilmyah",

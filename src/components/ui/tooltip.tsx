@@ -32,7 +32,7 @@ export function Tooltip({ content, children }: TooltipProps) {
           ref={keepOnScreen}
           role="tooltip"
           id={id}
-          className="absolute z-50 mt-2 w-max max-w-xs rounded-md border border-border bg-popover px-3 py-2 text-sm text-popover-foreground shadow"
+          className="absolute z-50 mt-2 w-max max-w-xs pen-box-sm bg-card px-3 py-1.5 text-sm"
         >
           {content}
         </div>

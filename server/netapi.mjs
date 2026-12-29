@@ -4,14 +4,14 @@
 //   POST /api/run   {"cmd": "dig", "args": ["-x", "1.1.1.1", "+short"]}
 //   GET  /api/health
 //
-// Commands: ping, dig, nslookup, host, traceroute, rdap (system binaries) and whois (built in).
+// Commands: ping, dig, nslookup, host, traceroute, rdap (system binaries), whois and cert (built in).
 // No dependencies; needs Node 18+. Listens on localhost only; nginx forwards /api/ here.
 //
 // This is not a shell. The callers are anonymous visitors, so:
 //   - only the commands and options below are accepted; nothing goes through a shell
 //   - every host a visitor names is resolved here first (through public resolvers, not the LAN's),
 //     and private, loopback, link-local, CGNAT and multicast addresses are refused, so the LAN
-//     cannot be probed
+//     cannot be probed; the public address of this connection counts as LAN too
 //   - rdap finds its server itself, but only in IANA's list of registries; dig +trace, dig +nssearch
 //     and host -C follow name servers chosen by the domain owner, so they only run while the
 //     address rule of the systemd unit is active
@@ -26,6 +26,7 @@ import { Resolver } from "node:dns/promises"
 import { createServer } from "node:http"
 import { connect, isIP } from "node:net"
 import { networkInterfaces } from "node:os"
+import { connect as connectTls } from "node:tls"
 
 const PORT = Number(process.env.NETAPI_PORT ?? 8787)
 const HOST = process.env.NETAPI_HOST ?? "127.0.0.1"
@@ -112,7 +113,18 @@ function isBlockedV6(ip) {
   return false
 }
 
+// The public IPv4 address of this connection counts as the LAN too: seen from inside, the home
+// router itself answers on it. Home addresses change, so it is looked up every 10 minutes.
+let ownAddress
+async function findOwnAddress() {
+  const trace = await fetch("https://1.1.1.1/cdn-cgi/trace", { signal: AbortSignal.timeout(5000) }).then((r) => r.text()).catch(() => "")
+  ownAddress = trace.match(/^ip=(.+)$/m)?.[1] ?? ownAddress
+}
+findOwnAddress()
+setInterval(findOwnAddress, 600_000).unref()
+
 function isBlockedAddress(ip) {
+  if (ip === ownAddress) return true
   const family = isIP(ip)
   if (family === 4) return isBlockedV4(ip)
   if (family === 6) return isBlockedV6(ip)
@@ -254,6 +266,8 @@ const RDAP = {
 }
 // Options of the whois client itself; WHOIS_FLAGS are passed on to the server (RIPE-style databases).
 const WHOIS_FLAGS = { ...options("-a -b -B -c -d -F -G -K -l -L -m -M -r -R -x"), ...options("-g -i -q -s -t -T -v", text) }
+// Only ports where a service speaks TLS from the first byte, so this cannot scan ports.
+const CERT = { ...options("-4 -6 -c --chain --help"), ...options("-p --port", oneOf("443", "465", "853", "993", "995", "8443")) }
 const WHOIS = { ...WHOIS_FLAGS, ...options("-H -I --help --no-recursion --verbose"), ...options("-h --host", text), ...options("-p --port", oneOf("43")) }
 
 /**
@@ -517,6 +531,88 @@ async function runWhois({ server, subject, flags, opt }, write, signal) {
   return 0
 }
 
+// ---------------------------------------------------------------- cert (TLS, no binary)
+
+// What is wrong with a certificate, by OpenSSL error code. Other codes are shown as they are.
+const CERT_PROBLEMS = {
+  CERT_HAS_EXPIRED: "expired",
+  CERT_NOT_YET_VALID: "not valid yet",
+  DEPTH_ZERO_SELF_SIGNED_CERT: "self-signed",
+  ERR_TLS_CERT_ALTNAME_INVALID: "made for another host name",
+  SELF_SIGNED_CERT_IN_CHAIN: "issuer is not a public CA",
+  UNABLE_TO_GET_ISSUER_CERT_LOCALLY: "issuer is unknown",
+  UNABLE_TO_VERIFY_LEAF_SIGNATURE: "the server does not send its intermediate certificate",
+}
+const MAX_CERT_NAMES = 10
+
+async function certPlan(args) {
+  let target
+  const { opt } = await checkArgs("cert", CERT, args, async (raw, i, opt) => {
+    if (i) throw new UserError("cert: only one host can be given")
+    target = await publicTarget(raw, familyOf(opt))
+  })
+  if (!target || opt["--help"]) throw new UserError("usage: cert [-p port] [--chain] <host>")
+  return { ...target, port: Number(opt["-p"] ?? opt["--port"] ?? 443), chain: opt["-c"] ?? opt["--chain"] }
+}
+
+/** The certificate a connected server presented, as the text the visitor sees. */
+function describeCert(socket, target) {
+  const cert = socket.getPeerCertificate(true)
+  // The fields come from a stranger's server: without control characters they cannot fake extra lines.
+  const row = (label, value) => (value ? `${label.padEnd(14)}${String(value).replace(/[\x00-\x1f\x7f]/g, "?")}\n` : "")
+  const title = ({ CN, O } = {}) => (CN && O ? `${CN} (${O})` : (CN ?? O ?? "(no name)"))
+  const day = (value) => `${new Date(value).toISOString().slice(0, 16).replace("T", " ")} UTC`
+  const names = cert.subjectaltname?.split(", ").map((name) => name.replace(/^(DNS|IP Address):/, "")) ?? [title(cert.subject)]
+  const msLeft = new Date(cert.valid_to) - Date.now()
+  const days = Math.floor(Math.abs(msLeft) / 86_400_000)
+  const curve = cert.nistCurve ?? cert.asn1Curve
+  const problem = socket.authorizationError
+
+  let text = resolvedBanner(target)
+  text += row("names", names.slice(0, MAX_CERT_NAMES).join(", ") + (names.length > MAX_CERT_NAMES ? ` and ${names.length - MAX_CERT_NAMES} more` : ""))
+  text += row("issuer", title(cert.issuer))
+  text += row("valid from", day(cert.valid_from))
+  text += row("valid until", `${day(cert.valid_to)} (${msLeft < 0 ? `expired ${days} days ago` : `${days} days left`})`)
+  text += row("key", curve ? `ECDSA ${curve}` : cert.modulus && `RSA ${cert.bits}`)
+  text += row("protocol", socket.getProtocol())
+  text += row("trusted", socket.authorized ? "yes" : `no, ${CERT_PROBLEMS[problem] ?? problem}`)
+  if (!target.chain) return text
+  const chain = [cert]
+  // The last certificate of a complete chain is its own issuer.
+  while (chain.at(-1).issuerCertificate && chain.at(-1).issuerCertificate !== chain.at(-1)) chain.push(chain.at(-1).issuerCertificate)
+  return text + chain.map((c, i) => row(i ? "" : "chain", title(c.subject))).join("")
+}
+
+/** Connects with TLS and shows the certificate, also when it is not valid. */
+function runCert(target, write, signal) {
+  const { host, address, port } = target
+  return new Promise((resolve) => {
+    const socket = connectTls({ host: address, port, servername: isIP(host) ? "" : host, rejectUnauthorized: false })
+    const stop = () => socket.destroy()
+    const deadline = setTimeout(stop, 10_000)
+    signal.addEventListener("abort", stop, { once: true })
+    let text = ""
+    socket.on("secureConnect", () => {
+      try {
+        text = describeCert(socket, target)
+      } catch {
+        // a certificate with fields that cannot be read
+      }
+      stop()
+    })
+    socket.on("error", () => {}) // "close" follows
+    socket.on("close", () => {
+      clearTimeout(deadline)
+      signal.removeEventListener("abort", stop)
+      write(text || `cert: no certificate from ${host} on port ${port}\n`)
+      resolve(text ? 0 : 1)
+    })
+  })
+}
+
+// Commands that run inside this process.
+const builtIn = { whois: { plan: whoisPlan, run: runWhois }, cert: { plan: certPlan, run: runCert } }
+
 // ---------------------------------------------------------------- request limits
 
 const hits = new Map()
@@ -666,7 +762,7 @@ async function handleRun(req, res) {
   }
   const cmd = String(body?.cmd ?? "").toLowerCase()
   const args = body?.args
-  if (cmd !== "whois" && !has(builders, cmd)) return sendJson(res, 404, { error: `${cmd.slice(0, 40) || "command"}: not available on this server. Nice try.` })
+  if (!has(builtIn, cmd) && !has(builders, cmd)) return sendJson(res, 404, { error: `${cmd.slice(0, 40) || "command"}: not available on this server. Nice try.` })
   if (!Array.isArray(args) || args.length > 32 || args.some((a) => typeof a !== "string" || a.length > 255 || /[\0\r\n]/.test(a))) {
     return sendJson(res, 400, { error: "invalid arguments" })
   }
@@ -681,13 +777,13 @@ async function handleRun(req, res) {
 
   running += 1
   try {
-    if (cmd === "whois") {
-      const plan = await whoisPlan(args) // before the stream opens, so usage errors come back as JSON
+    if (has(builtIn, cmd)) {
+      const plan = await builtIn[cmd].plan(args) // before the stream opens, so usage errors come back as JSON
       const stream = openStream(res)
       try {
-        stream.end(await runWhois(plan, stream.write, abort.signal))
+        stream.end(await builtIn[cmd].run(plan, stream.write, abort.signal))
       } catch (error) {
-        stream.write(`whois: ${error instanceof UserError ? error.message : "lookup failed"}\n`)
+        stream.write(`${cmd}: ${error instanceof UserError ? error.message : "lookup failed"}\n`)
         stream.end(1)
       }
       return
@@ -709,7 +805,7 @@ async function handleRun(req, res) {
 const server = createServer((req, res) => {
   const url = new URL(req.url ?? "/", "http://localhost")
   if (url.pathname === "/api/health" && req.method === "GET") {
-    return sendJson(res, 200, { ok: true, commands: ["whois", ...Object.keys(builders)].sort() })
+    return sendJson(res, 200, { ok: true, commands: [...Object.keys(builtIn), ...Object.keys(builders)].sort() })
   }
   if (url.pathname === "/api/run") {
     if (req.method !== "POST") return sendJson(res, 405, { error: "method not allowed" })

@@ -8,6 +8,7 @@
 // from this HTML, so a mismatch causes no error but looks wrong.
 import type { ReactElement } from "react"
 import { renderToString } from "preact-render-to-string"
+import handFont from "@/assets/hilmy-hand.woff2"
 import { TOOL_ICONS } from "@/assets/tools/icons"
 import { PROFILE, SITE_URL, SOCIALS, TOOLS } from "@/data"
 
@@ -39,6 +40,8 @@ export default function prerenderPage(app: ReactElement) {
       elements: new Set([
         // The profile photo (largest element on the first screen) starts loading before <body> is read.
         { type: "link", props: { rel: "preload", as: "image", href: PROFILE.photo.src, fetchpriority: "high" } },
+        // The handwriting is used from the first line on: loaded early, the titles do not change shape after the first paint.
+        { type: "link", props: { rel: "preload", as: "font", type: "font/woff2", href: handFont, crossorigin: "" } },
         // "<" is escaped so the content of the JSON cannot close the <script> tag.
         { type: "script", props: { type: "application/ld+json", children: JSON.stringify(profilePage).replace(/</g, "\\u003c") } },
       ]),

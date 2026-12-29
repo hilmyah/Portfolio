@@ -9,13 +9,9 @@
 // search engines is generated from this file at build time (src/prerender.tsx). The summary for AI
 // in public/llms.txt is still written by hand: update it when the profile or the projects change.
 import albumArt from "@/assets/img/album1.svg"
-import proj1 from "@/assets/img/proj1.svg"
-import proj2 from "@/assets/img/proj2.svg"
-import proj3 from "@/assets/img/proj3.svg"
-import proj4 from "@/assets/img/proj4.svg"
 import photo from "@/assets/me.webp"
 
-export { SITE_DOMAIN, SITE_URL, SOCIALS } from "@/site"
+export { SITE_DOMAIN, SITE_URL, SITES, SOCIALS } from "@/site"
 export type { Social } from "@/site"
 
 export type Profile = {
@@ -47,6 +43,7 @@ export type Project = {
   description: string
   tags: string[]
   tech: string[]
+  /** Screenshot of the project. Empty: the general drawing is shown. */
   thumbnail?: string
   role?: string
   status?: string
@@ -79,6 +76,8 @@ export const PROFILE: Profile = {
 
 export const ABOUT = {
   bio: "I build and manage self-hosted infrastructure that is stable, efficient, and practical. I focus on open-source solutions and system management that simplify daily life. Less overhead, more control.",
+  /** Parts of the bio that get a highlighter stroke. */
+  marked: ["self-hosted infrastructure", "open-source solutions"],
   motto: "embrace open-source, operate cost-effectively, maintain efficiently.",
 }
 
@@ -119,7 +118,6 @@ export const PROJECTS: Project[] = [
   {
     id: "1",
     folder: "Infrastructure",
-    thumbnail: proj1,
     name: "Bedrock Server",
     description:
       "Minecraft Bedrock server setup for Debian and Ubuntu, exposed through a Playit.gg tunnel so it needs no static IP or port forwarding. Ships a one-command installer, a management CLI for start, stop, backup and restore, automatic binary updates, and a systemd service.",
@@ -132,7 +130,6 @@ export const PROJECTS: Project[] = [
   {
     id: "2",
     folder: "Infrastructure",
-    thumbnail: proj2,
     name: "Jarchive Infrastructure",
     description:
       "Docker Compose setup that runs the Jarchive platform on a single host: a React and Vite frontend served by Nginx, a Node.js and Express backend, and MongoDB.",
@@ -143,7 +140,6 @@ export const PROJECTS: Project[] = [
   {
     id: "3",
     folder: "Security",
-    thumbnail: proj3,
     name: "Sijacrypt",
     description:
       "File encryption tool (MFCIPHER) that compresses and encrypts any file type with Ternary Huffman Coding and a ternary stream cipher, using an output alphabet of three characters. Implemented in C, Go, Python and Rust with interoperable output, plus a CustomTkinter GUI.",
@@ -154,7 +150,6 @@ export const PROJECTS: Project[] = [
   {
     id: "4",
     folder: "IoT",
-    thumbnail: proj4,
     name: "Growmate",
     description:
       "Smart irrigation system on a WEMOS D1 Mini (ESP8266) that waters plants based on soil moisture readings, with an LCD display, a web dashboard, Blynk integration and OTA firmware updates.",
@@ -165,7 +160,6 @@ export const PROJECTS: Project[] = [
   {
     id: "5",
     folder: "IoT",
-    thumbnail: proj1,
     name: "Growbot",
     description:
       "WhatsApp and Telegram gateway for Growmate, built with Node.js and Express. Lets users monitor soil moisture and control watering through chat commands.",
@@ -186,6 +180,7 @@ export const TERMINAL_COMMANDS: TerminalCommand[] = [
   { command: "host", group: "network", description: "Query DNS records", usage: "host [options] <name|ip> [server]", examples: ["host -t NS hilmy.net", "host -C hilmy.net", "host"] },
   { command: "whois", group: "network", description: "Look up domain or IP registration", usage: "whois [-h server] [-H] [--verbose] [--no-recursion] <domain|ip|asn>", examples: ['whois hilmy.net | grep -i "name server"', "whois -h whois.radb.net AS13335"] },
   { command: "rdap", group: "network", description: "Look up domain, IP or AS number registration", usage: "rdap [options] <domain|ip|asn>", examples: ["rdap -w hilmy.net", "rdap --json AS13335", "rdap -h"] },
+  { command: "cert", group: "network", description: "Show the TLS certificate of a host", usage: "cert [-p port] [--chain] <host>", examples: ["cert hilmy.net", "cert --chain github.com", "cert -p 993 imap.gmail.com"] },
   { command: "traceroute", group: "network", description: "Trace the route to a host", usage: "traceroute [options] <host> [packet length]", examples: ["traceroute -m 15 1.1.1.1", "traceroute -I -A github.com", "traceroute --help"] },
   { command: "myip", group: "network", description: "Show your public IP" },
 

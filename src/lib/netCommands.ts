@@ -1,8 +1,8 @@
 // Network commands for the terminal.
 //
-// When the site's backend is up (server/netapi.mjs behind /api/), ping, dig, whois, rdap, nslookup,
-// host and traceroute run on the server with their real flags, and their output is streamed here
-// line by line.
+// When the site's backend is up (server/netapi.mjs behind /api/), ping, dig, whois, rdap, cert,
+// nslookup, host and traceroute run on the server with their real flags, and their output is
+// streamed here line by line.
 //
 // Without a backend (static hosting, dev server without a proxy), four of them still work from the
 // visitor's browser with fewer options:
@@ -14,7 +14,7 @@
 import { TERMINAL_COMMANDS } from "@/data"
 import type { CommandContext, TerminalLine, TerminalResult, Tone } from "@/lib/terminal"
 
-export const REMOTE_COMMANDS = ["ping", "dig", "whois", "rdap", "nslookup", "host", "traceroute"] as const
+export const REMOTE_COMMANDS = ["ping", "dig", "whois", "rdap", "cert", "nslookup", "host", "traceroute"] as const
 export type RemoteCommand = (typeof REMOTE_COMMANDS)[number]
 
 const line = (text: string, tone?: Tone, href?: string): TerminalLine => ({ text, tone, href })
